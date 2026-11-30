@@ -34,6 +34,10 @@ WP_ROOT=/path/to/test-wordpress php phpunit.phar
 
 Current result: **161 tests, all passing** on PHP 8.3 with WordPress 7.1.5 (SQLite). All files also lint cleanly on PHP 8.0.
 
+Runtime check on the minimum PHP version: a full scan of all eight modules ran on **PHP 8.0.30** (WordPress 7.0, MySQL 8.0.35) with `E_ALL` errors displayed and produced no warnings or notices. (The PHPUnit suite itself cannot run on that PHP 8.0 build because its bundled SQLite 3.33 is too old for the SQLite database drop-in.)
+
+> **Why the end-to-end tests also run on MySQL:** SQLite accepts some SQL that MySQL's strict mode rejects. Comparing a DATETIME column with `''` passed every SQLite-based test but failed on MySQL 8; the Playwright suite on a MySQL site caught it. Run the E2E suite against a MySQL/MariaDB site before every release.
+
 ## End-to-end tests (Playwright)
 
 Browser tests drive the real admin UI: every page renders without PHP/JS errors, a scan started in the browser completes with live progress, issue filters/search/bulk actions/detail/recheck, settings tabs and server-side validation, confirmation dialogs, reports and CSV download, nonce rejection, phone-width layout, and anonymous 404 logging.
