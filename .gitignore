@@ -1,0 +1,16 @@
+# Dependencies and build output
+node_modules/
+dist/
+/sitepulse/
+
+# Test artifacts
+tests/e2e/test-results/
+tests/e2e/report/
+tests/e2e/storage/
+.phpunit.result.cache
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
