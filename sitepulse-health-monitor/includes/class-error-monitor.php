@@ -25,6 +25,13 @@ final class Error_Monitor {
 	private const MAX_PER_REQUEST = 25;
 
 	/**
+	 * Maximum distinct errors kept in the log. Repeated errors still increment their
+	 * counters when the log is full, but no new rows are added (protects against floods
+	 * of unique messages, e.g. warnings that echo request input).
+	 */
+	public const MAX_ROWS = 2000;
+
+	/**
 	 * Singleton (only exists when monitoring is enabled).
 	 *
 	 * @var Error_Monitor|null
@@ -156,7 +163,7 @@ final class Error_Monitor {
 	 * @param int    $errline Line.
 	 */
 	private function capture( int $errno, string $errstr, string $errfile, int $errline ): void {
-		$file    = Security::strip_paths( wp_normalize_path( $errfile ) );
+		$file    = Security::shorten_paths( Security::strip_paths( wp_normalize_path( $errfile ) ) );
 		$message = Security::redact( $errstr, 1000 );
 		$key     = $errno . '|' . $message . '|' . $file . '|' . $errline;
 		$hash    = md5( $key );
@@ -187,7 +194,7 @@ final class Error_Monitor {
 			return;
 		}
 		foreach ( $this->buffer as $entry ) {
-			Logger::hit(
+			$result = Logger::hit(
 				Logger::TYPE_PHP,
 				$entry['key'],
 				array(
@@ -200,8 +207,12 @@ final class Error_Monitor {
 						'line' => $entry['line'],
 					),
 				),
-				$entry['hits']
+				$entry['hits'],
+				Logger::has_room( Logger::TYPE_PHP, self::MAX_ROWS )
 			);
+			if ( Logger::INSERTED === $result ) {
+				Logger::count_inserted( Logger::TYPE_PHP );
+			}
 		}
 		$this->buffer = array();
 	}

@@ -30,6 +30,11 @@ final class Web_Vitals {
 	public const MIN_SAMPLES = 5;
 
 	/**
+	 * Maximum stored samples (older ones are pruned daily after 30 days).
+	 */
+	public const MAX_SAMPLES = 5000;
+
+	/**
 	 * Register hooks.
 	 */
 	public static function register(): void {
@@ -81,8 +86,12 @@ final class Web_Vitals {
 		if ( empty( $clean ) ) {
 			return false;
 		}
-		$path = Security::clean_url( '/' . ltrim( $path, '/' ) );
-		return Logger::hit(
+		$path = Security::redact_identifiers( Security::clean_url( '/' . ltrim( $path, '/' ) ) );
+		if ( ! Logger::has_room( Logger::TYPE_VITALS, self::MAX_SAMPLES ) ) {
+			return false;
+		}
+		Logger::count_inserted( Logger::TYPE_VITALS );
+		return Logger::NOT_STORED !== Logger::hit(
 			Logger::TYPE_VITALS,
 			uniqid( '', true ),
 			array(

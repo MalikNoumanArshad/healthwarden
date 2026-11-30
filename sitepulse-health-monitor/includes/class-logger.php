@@ -20,15 +20,23 @@ final class Logger {
 	public const TYPE_EVENT  = 'event';
 
 	/**
+	 * Results of hit().
+	 */
+	public const NOT_STORED = 0;
+	public const UPDATED    = 1;
+	public const INSERTED   = 2;
+
+	/**
 	 * Record an aggregated log entry: identical entries increment a hit counter.
 	 *
 	 * @param string              $type   Log type.
 	 * @param string              $key    String identifying "the same" entry.
 	 * @param array<string,mixed> $fields level, message, url, referrer, source, context.
 	 * @param int                 $hits   Hits to add.
-	 * @return bool
+	 * @param bool                $allow_insert False to only update an existing entry (used when a log is full).
+	 * @return int self::INSERTED, self::UPDATED or self::NOT_STORED.
 	 */
-	public static function hit( string $type, string $key, array $fields, int $hits = 1 ): bool {
+	public static function hit( string $type, string $key, array $fields, int $hits = 1, bool $allow_insert = true ): int {
 		global $wpdb;
 		$table   = Database::table( 'logs' );
 		$now     = Database::now();
@@ -56,7 +64,10 @@ final class Logger {
 				)
 			);
 			if ( $updated ) {
-				return true;
+				return self::UPDATED;
+			}
+			if ( ! $allow_insert ) {
+				return self::NOT_STORED;
 			}
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table.
 			$inserted = $wpdb->query(
@@ -77,10 +88,50 @@ final class Logger {
 				)
 			);
 			if ( $inserted ) {
-				return true;
+				return self::INSERTED;
 			}
 		}
-		return false;
+		return self::NOT_STORED;
+	}
+
+	/**
+	 * Whether a log of this type may grow by another row, using a cached, incrementally
+	 * maintained counter so the check costs no query on busy sites.
+	 *
+	 * @param string $type Log type.
+	 * @param int    $max  Maximum rows.
+	 * @return bool
+	 */
+	public static function has_room( string $type, int $max ): bool {
+		$key   = 'sitepulse_count_' . $type;
+		$count = get_transient( $key );
+		if ( false === $count ) {
+			$count = self::count( $type );
+			set_transient( $key, $count, 10 * MINUTE_IN_SECONDS );
+		}
+		return (int) $count < $max;
+	}
+
+	/**
+	 * Record that a row was inserted (keeps has_room() accurate between recounts).
+	 *
+	 * @param string $type Log type.
+	 */
+	public static function count_inserted( string $type ): void {
+		$key   = 'sitepulse_count_' . $type;
+		$count = get_transient( $key );
+		if ( false !== $count ) {
+			set_transient( $key, (int) $count + 1, 10 * MINUTE_IN_SECONDS );
+		}
+	}
+
+	/**
+	 * Forget the cached row count of a type.
+	 *
+	 * @param string $type Log type.
+	 */
+	public static function forget_count( string $type ): void {
+		delete_transient( 'sitepulse_count_' . $type );
 	}
 
 	/**
@@ -179,6 +230,7 @@ final class Logger {
 	 */
 	public static function clear( string $type ): int {
 		global $wpdb;
+		self::forget_count( $type );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		return (int) $wpdb->delete( Database::table( 'logs' ), array( 'log_type' => $type ), array( '%s' ) );
 	}

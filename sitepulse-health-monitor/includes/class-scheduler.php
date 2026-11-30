@@ -131,7 +131,9 @@ final class Scheduler {
 		Logger::prune( Logger::TYPE_404, (int) Settings::get( 'retention_404_days' ) );
 		Logger::cap( Logger::TYPE_404, (int) Settings::get( 'max_404_rows' ) );
 		Logger::prune( Logger::TYPE_PHP, (int) Settings::get( 'retention_php_days' ) );
+		Logger::cap( Logger::TYPE_PHP, Error_Monitor::MAX_ROWS );
 		Logger::prune( Logger::TYPE_VITALS, 30 );
+		Logger::cap( Logger::TYPE_VITALS, Web_Vitals::MAX_SAMPLES );
 		Logger::prune( Logger::TYPE_EVENT, 90 );
 		Logger::cap( Logger::TYPE_EVENT, 2000 );
 		Issues::prune_resolved( 365 );
@@ -139,7 +141,9 @@ final class Scheduler {
 		if ( ! Scanner::instance()->active_scan() ) {
 			Url_Store::prune();
 		}
-		delete_transient( 'sitepulse_404_count' );
+		foreach ( array( Logger::TYPE_404, Logger::TYPE_PHP, Logger::TYPE_VITALS ) as $type ) {
+			Logger::forget_count( $type );
+		}
 	}
 
 	/**
