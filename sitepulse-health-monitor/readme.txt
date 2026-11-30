@@ -1,4 +1,4 @@
-=== SitePulse – Site Health & Fix Monitor ===
+=== SitePulse Health Monitor ===
 Contributors: noumanarshad
 Tags: broken links, site health, 404, monitoring, performance
 Requires at least: 6.5

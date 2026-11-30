@@ -1,4 +1,4 @@
-# SitePulse – Site Health & Fix Monitor
+# SitePulse Health Monitor
 
 SitePulse is a free, open-source WordPress plugin that finds broken links, missing images, 404 errors, outdated plugins and themes, performance problems and PHP errors, explains each problem in plain language, and recommends the safest fix. It runs entirely inside your WordPress site: no external service, account, API key or tracking.
 

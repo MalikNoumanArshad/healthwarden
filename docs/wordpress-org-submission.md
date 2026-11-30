@@ -8,9 +8,10 @@ What is needed to publish SitePulse in the WordPress.org plugin directory, and w
 | --- | --- |
 | Official **Plugin Check** (PCP) plugin reports no errors | Done: 0 errors. Run `wp plugin check sitepulse-health-monitor` before every submission. |
 | Valid `readme.txt` (header fields, short description ≤ 150 characters, ≤ 5 tags, Stable tag, Tested up to) | Done |
-| Plugin name does not contain trademarks ("WordPress", "WP" at the start, other brands) | Done: renamed to "SitePulse – Site Health & Fix Monitor" |
+| Plugin name does not contain trademarks ("WordPress", "WP" at the start, other brands) | Done: renamed to "SitePulse Health Monitor" |
 | Unique slug not used by another plugin | Done: `sitepulse` is taken by an unrelated plugin; `sitepulse-health-monitor` was verified as available on 2026-11-30 |
 | Text domain equals the slug | Done: `sitepulse-health-monitor` |
+| Plugin Name produces the slug | Done: WordPress.org derives the initial slug from the `Plugin Name` header, so the name is "SitePulse Health Monitor" (→ `sitepulse-health-monitor`). A name like "SitePulse – Site Health & Fix Monitor" produced a different slug and 767 text-domain errors on upload. |
 | GPL-compatible license, declared in plugin header and readme | Done: GPL-2.0-or-later, full text in `LICENSE` |
 
 ## 2. Guideline requirements (manual review)

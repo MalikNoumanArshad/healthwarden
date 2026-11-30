@@ -1,6 +1,6 @@
 <?php
 /**
- * Plugin Name:       SitePulse – Site Health & Fix Monitor
+ * Plugin Name:       SitePulse Health Monitor
  * Plugin URI:        https://wordpress.org/plugins/sitepulse-health-monitor/
  * Description:       Monitor broken links, missing images, 404s, plugin and theme updates, performance and PHP errors from one dashboard. Free, private and safe: it never changes your site automatically.
  * Version:           1.0.0
