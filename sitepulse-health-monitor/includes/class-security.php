@@ -19,7 +19,7 @@ final class Security {
 	/**
 	 * Ports allowed for external URLs.
 	 */
-	private const ALLOWED_PORTS = array( 80, 443, 8080, 8443 );
+	public const ALLOWED_PORTS = array( 80, 443, 8080, 8443 );
 
 	/**
 	 * Capability required to use SitePulse.
@@ -104,7 +104,10 @@ final class Security {
 		}
 		$port = isset( $parts['port'] ) ? (int) $parts['port'] : ( 'https' === $scheme ? 443 : 80 );
 
-		if ( self::is_internal_url( $url ) ) {
+		// The site's own address may live on a private network, so it skips the IP checks, but only
+		// on the exact scheme and port the site itself uses. Any other port on the site's host
+		// (6379, 9200, …) is treated like an external URL and therefore refused.
+		if ( self::is_internal_url( $url ) && in_array( $scheme . ':' . $port, self::site_origins(), true ) ) {
 			return array(
 				'host' => $host,
 				'port' => $port,
@@ -150,6 +153,29 @@ final class Security {
 	}
 
 	/**
+	 * Scheme:port pairs the site itself is served on (home and site URL).
+	 *
+	 * @return string[] e.g. array( 'https:443' ).
+	 */
+	public static function site_origins(): array {
+		$origins = array();
+		foreach ( array( home_url(), site_url() ) as $site_url ) {
+			$parts = wp_parse_url( $site_url );
+			if ( ! is_array( $parts ) || empty( $parts['scheme'] ) ) {
+				continue;
+			}
+			$scheme = strtolower( $parts['scheme'] );
+			$port   = isset( $parts['port'] ) ? (int) $parts['port'] : ( 'https' === $scheme ? 443 : 80 );
+			// The same host over the other default scheme (http ↔ https redirects) is also the site itself.
+			$origins[] = $scheme . ':' . $port;
+			if ( ! isset( $parts['port'] ) ) {
+				$origins[] = 'https' === $scheme ? 'http:80' : 'https:443';
+			}
+		}
+		return array_values( array_unique( $origins ) );
+	}
+
+	/**
 	 * Resolve a host name to IPv4 (and IPv6 where available) addresses.
 	 *
 	 * @param string $host Host name.
@@ -192,9 +218,16 @@ final class Security {
 		if ( ! filter_var( $ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE ) ) {
 			return false;
 		}
-		// IPv4-mapped IPv6 (::ffff:a.b.c.d): validate the embedded IPv4.
-		if ( preg_match( '/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i', $ip, $m ) ) {
-			return self::is_public_ip( $m[1] );
+		// PHP 8.2+ knows the full IANA special-purpose registry.
+		if ( defined( 'FILTER_FLAG_GLOBAL_RANGE' ) && ! filter_var( $ip, FILTER_VALIDATE_IP, FILTER_FLAG_GLOBAL_RANGE ) ) {
+			return false;
+		}
+		if ( filter_var( $ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6 ) ) {
+			$embedded = self::embedded_ipv4( $ip );
+			if ( null !== $embedded ) {
+				// IPv4 hidden inside IPv6 (mapped, compatible, NAT64, 6to4) must itself be public.
+				return self::is_public_ip( $embedded );
+			}
 		}
 		if ( filter_var( $ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 ) ) {
 			$long = ip2long( $ip );
@@ -226,6 +259,37 @@ final class Security {
 	}
 
 	/**
+	 * IPv4 address embedded in an IPv6 address, in any common encoding.
+	 *
+	 * Covers ::ffff:0:0/96 (mapped), ::/96 (compatible), 64:ff9b::/96 (NAT64) and 2002::/16 (6to4),
+	 * regardless of whether the address is written in dotted or hexadecimal form.
+	 *
+	 * @param string $ip IPv6 address.
+	 * @return string|null Dotted IPv4 address or null.
+	 */
+	public static function embedded_ipv4( string $ip ): ?string {
+		$packed = inet_pton( $ip );
+		if ( false === $packed || 16 !== strlen( $packed ) ) {
+			return null;
+		}
+		$zero10 = str_repeat( "\0", 10 );
+		$tail   = substr( $packed, 12, 4 );
+		if ( 0 === strncmp( $packed, $zero10 . "\xff\xff", 12 ) ) {
+			return inet_ntop( $tail ); // ::ffff:a.b.c.d.
+		}
+		if ( 0 === strncmp( $packed, $zero10 . "\0\0", 12 ) && "\0\0\0\0" !== $tail && "\0\0\0\1" !== $tail ) {
+			return inet_ntop( $tail ); // ::a.b.c.d (excluding :: and ::1, handled elsewhere).
+		}
+		if ( 0 === strncmp( $packed, "\x00\x64\xff\x9b" . str_repeat( "\0", 8 ), 12 ) ) {
+			return inet_ntop( $tail ); // 64:ff9b::a.b.c.d.
+		}
+		if ( 0 === strncmp( $packed, "\x20\x02", 2 ) ) {
+			return inet_ntop( substr( $packed, 2, 4 ) ); // 2002:aabb:ccdd::/48.
+		}
+		return null;
+	}
+
+	/**
 	 * Remove sensitive values from a free-form string (error messages, URLs).
 	 *
 	 * @param string $text Text to clean.
@@ -239,14 +303,40 @@ final class Security {
 		$text = (string) preg_replace( '/\beyJ[A-Za-z0-9_\-]+\.[A-Za-z0-9_\-]+\.[A-Za-z0-9_\-]*/', '[redacted]', $text );
 		// key=value / key: value pairs with sensitive names.
 		$text = (string) preg_replace( '/\b(pass(word|wd)?|pwd|token|secret|api[_-]?key|auth[a-z_]*|cookie|session[a-z_]*|nonce|signature|sig|key)(["\']?\s*[=:]\s*)("[^"]*"|\'[^\']*\'|[^\s&,;]+)/i', '$1$3[redacted]', $text );
-		// Email addresses.
-		$text = (string) preg_replace( '/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i', '[email]', $text );
-		// Long opaque strings (hashes, keys, JWTs).
-		$text = (string) preg_replace( '/\b[A-Za-z0-9_\-]{40,}\b/', '[redacted]', $text );
+		// Password hashes (phpass, bcrypt, argon2) contain "$", "." and "/" and are not caught below.
+		$text = (string) preg_replace( '/\$(P|H|2[abxy]?|argon2i?d?)\$[^\s\'"]{8,}/', '[redacted]', $text );
+		$text = self::redact_identifiers( $text );
+		$text = self::shorten_paths( $text );
 		if ( strlen( $text ) > $max ) {
 			$text = substr( $text, 0, $max ) . '…';
 		}
 		return $text;
+	}
+
+	/**
+	 * Replace email addresses and long opaque tokens (hashes, keys, JWT parts).
+	 * Safe for URL paths: ordinary slugs are left intact.
+	 *
+	 * @param string $text Text.
+	 * @return string
+	 */
+	public static function redact_identifiers( string $text ): string {
+		// Plain and URL-encoded (%40) email addresses.
+		$text = (string) preg_replace( '/[A-Z0-9._%+-]+(?:@|%40)[A-Z0-9.-]+\.[A-Z]{2,}/i', '[email]', $text );
+		return (string) preg_replace( '/(?<![A-Za-z0-9_\-])[A-Za-z0-9_\-]{32,}(?![A-Za-z0-9_\-])/', '[redacted]', $text );
+	}
+
+	/**
+	 * Shorten absolute file system paths outside WordPress (home directories, temp and
+	 * session paths) to their last two segments, after strip_paths() handled WordPress paths.
+	 *
+	 * @param string $text Text.
+	 * @return string
+	 */
+	public static function shorten_paths( string $text ): string {
+		$segment = '[^\s\/\\\\:\'"<>|()]+';
+		$pattern = '#(?<![\w.:/\\\\])(?:[A-Za-z]:)?[\/\\\\](?:' . $segment . '[\/\\\\]){2,}(' . $segment . '[\/\\\\]' . $segment . ')#';
+		return (string) preg_replace( $pattern, '…/$1', $text );
 	}
 
 	/**
