@@ -15,6 +15,21 @@ defined( 'ABSPATH' ) || exit;
 final class Reports {
 
 	/**
+	 * The report's only script; allowed by a CSP hash instead of 'unsafe-inline'.
+	 */
+	public const PRINT_SCRIPT = "document.getElementById('sp-print').addEventListener('click',function(){window.print();});";
+
+	/**
+	 * Content-Security-Policy for the standalone report.
+	 *
+	 * @return string
+	 */
+	public static function report_csp(): string {
+		$hash = base64_encode( hash( 'sha256', self::PRINT_SCRIPT, true ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- CSP hash format.
+		return "default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-" . $hash . "'; img-src data:; base-uri 'none'; form-action 'none'";
+	}
+
+	/**
 	 * Format a UTC MySQL datetime in the site's timezone.
 	 *
 	 * @param string|null $gmt UTC datetime.
@@ -239,7 +254,8 @@ table{width:100%;border-collapse:collapse;margin-top:8px}th,td{text-align:left;v
 </style>
 </head>
 <body>
-<div class="actions"><button type="button" onclick="window.print()"><?php esc_html_e( 'Print or save as PDF', 'sitepulse-health-monitor' ); ?></button></div>
+<div class="actions"><button type="button" id="sp-print"><?php esc_html_e( 'Print or save as PDF', 'sitepulse-health-monitor' ); ?></button></div>
+<script><?php echo self::PRINT_SCRIPT; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Constant, allowed by its CSP hash. ?></script>
 <h1><?php echo esc_html( sprintf( /* translators: %s: site name */ __( 'Website health report: %s', 'sitepulse-health-monitor' ), $data['site_name'] ) ); ?></h1>
 <div class="muted"><?php echo esc_html( sprintf( /* translators: %s: date */ __( 'Generated %s by SitePulse', 'sitepulse-health-monitor' ), $data['generated'] ) ); ?></div>
 
@@ -382,7 +398,9 @@ table{width:100%;border-collapse:collapse;margin-top:8px}th,td{text-align:left;v
 	 */
 	public static function csv_safe( $value ): string {
 		$value = (string) $value;
-		if ( '' !== $value && in_array( $value[0], array( '=', '+', '-', '@', "\t", "\r" ), true ) ) {
+		// Spreadsheet apps ignore leading whitespace before a formula, so check the first visible character too.
+		$visible = ltrim( $value, " \t\r\n" );
+		if ( '' !== $visible && ( in_array( $visible[0], array( '=', '+', '-', '@' ), true ) || in_array( $value[0], array( "\t", "\r" ), true ) ) ) {
 			$value = "'" . $value;
 		}
 		return $value;
