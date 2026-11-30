@@ -44,6 +44,10 @@ final class Cli {
 			WP_CLI::error( $scan_id->get_error_message() );
 		}
 		WP_CLI::log( sprintf( 'Scan #%d started.', $scan_id ) );
+		$scan = Scanner::instance()->get_scan( (int) $scan_id );
+		if ( $scan && array_intersect( array( 'performance', 'wordpress' ), $scan->modules ) ) {
+			WP_CLI::log( 'Note: performance and WordPress health checks describe the command-line PHP (' . PHP_VERSION . ', memory_limit ' . ini_get( 'memory_limit' ) . '), which can differ from your web server\'s PHP.' );
+		}
 		if ( isset( $assoc_args['no-wait'] ) ) {
 			return;
 		}
