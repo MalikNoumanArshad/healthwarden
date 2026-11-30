@@ -67,7 +67,9 @@ abstract class TestCase extends PHPUnitTestCase {
 		Settings::flush();
 		\SitePulse\Lock::clear( 'batch' );
 		\SitePulse\Lock::clear( 'scan_start' );
-		delete_transient( 'sitepulse_404_count' );
+		foreach ( array( \SitePulse\Logger::TYPE_404, \SitePulse\Logger::TYPE_PHP, \SitePulse\Logger::TYPE_VITALS ) as $sitepulse_type ) {
+			\SitePulse\Logger::forget_count( $sitepulse_type );
+		}
 		$GLOBALS['sitepulse_test_mails'] = array();
 		$this->routes                    = array();
 		$this->requests                  = array();

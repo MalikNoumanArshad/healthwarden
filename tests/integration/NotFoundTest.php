@@ -51,9 +51,11 @@ class NotFoundTest extends TestCase {
 		Settings::update( array( 'max_404_rows' => 100 ) );
 		for ( $i = 0; $i < 120; $i++ ) {
 			Not_Found_Monitor::record( '/bot-probe-' . $i, '' );
-			delete_transient( 'sitepulse_404_count' );
 		}
-		$this->assertSame( 100, Logger::count( Logger::TYPE_404 ) );
+		$this->assertSame( 100, Logger::count( Logger::TYPE_404 ), 'The cached counter is incremented on every insert, so a burst cannot overshoot the cap.' );
+		Not_Found_Monitor::record( '/bot-probe-1', '' );
+		$rows = wp_list_pluck( Logger::query( Logger::TYPE_404, array( 'per_page' => 200 ) )['rows'], 'hits', 'url' );
+		$this->assertSame( 2, (int) $rows['/bot-probe-1'], 'Existing entries are still counted when the log is full.' );
 	}
 
 	public function test_admin_rest_ajax_and_non_get_requests_are_not_logged(): void {
@@ -81,7 +83,8 @@ class NotFoundTest extends TestCase {
 			Not_Found_Monitor::record( '/old/about-our-team.html', '' );
 		}
 		Not_Found_Monitor::record( '/once-only', '' );
-		Not_Found_Monitor::record( '/linked-from-blog', home_url( '/blog/' ) );
+		$linker = $this->create_post( '<a href="/linked-from-blog">old link</a>', 'post', 'Linker' );
+		Not_Found_Monitor::record( '/linked-from-blog', (string) get_permalink( $linker ) );
 
 		$this->run_scan( array( 'not_found' ) );
 		$issues = $this->issues_by_type( 'not_found' );
