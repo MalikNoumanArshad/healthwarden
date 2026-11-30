@@ -1,0 +1,223 @@
+/**
+ * SitePulse admin styles.
+ * Scoped to .sitepulse; uses WordPress admin colours so it follows the user's colour scheme.
+ *
+ * Sections: 1. Tokens  2. Layout  3. Cards & stats  4. Badges  5. Scan panel
+ *           6. Charts  7. Tables & lists  8. Issue detail  9. Settings  10. Dialog  11. Responsive
+ */
+
+/* 1. Tokens ---------------------------------------------------------------- */
+.sitepulse {
+	--sp-accent: var(--wp-admin-theme-color, #2271b1);
+	--sp-ink: #1d2327;
+	--sp-muted: #50575e;
+	--sp-line: #dcdcde;
+	--sp-surface: #fff;
+	--sp-soft: #f6f7f7;
+	--sp-radius: 8px;
+	--sp-critical: #8a2424;
+	--sp-critical-bg: #fbe9e9;
+	--sp-high: #b32d2e;
+	--sp-high-bg: #fcf0f1;
+	--sp-medium: #7a4b00;
+	--sp-medium-bg: #fcf3e3;
+	--sp-low: #135e96;
+	--sp-low-bg: #eaf2fa;
+	--sp-info: #50575e;
+	--sp-info-bg: #f0f0f1;
+	--sp-ok: #007017;
+	--sp-ok-bg: #edfaef;
+	--sp-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 1px 1px rgba(0, 0, 0, .03);
+}
+
+/* 2. Layout ---------------------------------------------------------------- */
+.sitepulse .sp-header { display: flex; align-items: center; justify-content: space-between; margin: 8px 0 4px; }
+.sitepulse .sp-title { display: flex; align-items: center; gap: 10px; font-size: 23px; font-weight: 400; padding: 0; margin: 0; }
+.sitepulse .sp-logo svg { fill: var(--sp-accent); display: block; }
+.sitepulse .sp-title-sep { color: var(--sp-line); margin: 0 2px; }
+.sitepulse .sp-nav { margin-bottom: 16px; }
+.sitepulse .sp-grid { display: grid; gap: 16px; margin-bottom: 16px; }
+.sitepulse .sp-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sitepulse .sp-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.sitepulse .sp-overview { grid-template-columns: minmax(240px, 300px) minmax(0, 1fr); }
+.sitepulse .sp-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 8px 0 12px; }
+.sitepulse .sp-toolbar .description { margin: 0; max-width: 70ch; }
+.sitepulse .sp-footer { color: var(--sp-muted); font-size: 12px; margin-top: 24px; }
+.sitepulse .sp-inline-form { display: inline-block; margin: 0; }
+.sitepulse .sp-empty, .sitepulse .sp-empty-state { color: var(--sp-muted); }
+.sitepulse .sp-empty-state { padding: 24px; text-align: center; }
+.sitepulse .sp-warning-text { color: var(--sp-high); }
+.sitepulse .sp-code { background: var(--sp-soft); border: 1px solid var(--sp-line); border-radius: 4px; padding: 12px; overflow: auto; white-space: pre-wrap; word-break: break-word; font-size: 12px; }
+.sitepulse .sp-log { max-height: 520px; }
+
+/* 3. Cards & stats --------------------------------------------------------- */
+.sitepulse .sp-card { background: var(--sp-surface); border: 1px solid var(--sp-line); border-radius: var(--sp-radius); box-shadow: var(--sp-shadow); padding: 16px 20px; margin-bottom: 16px; box-sizing: border-box; min-width: 0; }
+.sitepulse .sp-grid > .sp-card, .sitepulse .sp-stat-grid > .sp-card { margin-bottom: 0; }
+.sitepulse .sp-card-title, .sitepulse .sp-card h2 { font-size: 15px; font-weight: 600; margin: 0 0 12px; display: flex; align-items: center; gap: 6px; }
+.sitepulse .sp-score-card { text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.sitepulse .sp-stat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.sitepulse .sp-stat { display: flex; flex-direction: column; gap: 4px; text-decoration: none; color: var(--sp-ink); border-top: 3px solid var(--sp-line); }
+.sitepulse a.sp-stat:hover, .sitepulse a.sp-stat:focus { border-color: var(--sp-accent); box-shadow: 0 0 0 1px var(--sp-accent); outline: none; }
+.sitepulse .sp-stat-label { color: var(--sp-muted); font-size: 13px; display: flex; align-items: center; gap: 4px; }
+.sitepulse .sp-stat-value { font-size: 30px; font-weight: 600; line-height: 1.2; }
+.sitepulse .sp-stat-text { font-size: 16px; }
+.sitepulse .sp-stat-sub { color: var(--sp-muted); font-size: 12px; }
+.sitepulse .sp-stat-critical { border-top-color: var(--sp-critical); }
+.sitepulse .sp-stat-critical .sp-stat-value { color: var(--sp-critical); }
+.sitepulse .sp-stat-warning { border-top-color: #dba617; }
+.sitepulse .sp-stat-passed, .sitepulse .sp-stat-resolved { border-top-color: #00a32a; }
+.sitepulse .sp-big-number { font-size: 44px; font-weight: 600; margin: 0; }
+.sitepulse .sp-big-number span { font-size: 18px; color: var(--sp-muted); }
+
+/* Onboarding */
+.sitepulse .sp-onboarding { display: flex; gap: 16px; justify-content: space-between; border-left: 4px solid var(--sp-accent); }
+.sitepulse .sp-onboarding h2 { font-size: 18px; }
+.sitepulse .sp-steps { margin-left: 1.4em; }
+.sitepulse .sp-steps li { margin-bottom: 6px; }
+.sitepulse .sp-dismiss { color: var(--sp-muted); }
+
+/* Tooltip */
+.sitepulse .sp-tip { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 50%; background: var(--sp-info-bg); color: var(--sp-muted); font-size: 11px; font-weight: 600; cursor: help; flex: none; }
+.sitepulse .sp-tip:focus { outline: 2px solid var(--sp-accent); outline-offset: 1px; }
+.sitepulse .sp-tip::after { content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); width: max-content; max-width: 260px; padding: 8px 10px; border-radius: 4px; background: #1d2327; color: #fff; font-size: 12px; font-weight: 400; line-height: 1.4; text-align: left; white-space: normal; z-index: 100; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .12s; }
+.sitepulse .sp-tip:hover::after, .sitepulse .sp-tip:focus::after { opacity: 1; visibility: visible; }
+
+/* 4. Badges ---------------------------------------------------------------- */
+.sitepulse .sp-badge, .sitepulse .sp-status { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; line-height: 1.6; white-space: nowrap; }
+.sitepulse .sp-badge.sp-sev-critical { background: var(--sp-critical-bg); color: var(--sp-critical); }
+.sitepulse .sp-badge.sp-sev-high { background: var(--sp-high-bg); color: var(--sp-high); }
+.sitepulse .sp-badge.sp-sev-medium { background: var(--sp-medium-bg); color: var(--sp-medium); }
+.sitepulse .sp-badge.sp-sev-low { background: var(--sp-low-bg); color: var(--sp-low); }
+.sitepulse .sp-badge.sp-sev-info { background: var(--sp-info-bg); color: var(--sp-info); }
+.sitepulse .sp-status { font-weight: 500; background: var(--sp-info-bg); color: var(--sp-ink); }
+.sitepulse .sp-status-open { background: var(--sp-high-bg); color: var(--sp-high); }
+.sitepulse .sp-status-in_progress { background: var(--sp-low-bg); color: var(--sp-low); }
+.sitepulse .sp-status-resolved { background: var(--sp-ok-bg); color: var(--sp-ok); }
+.sitepulse .sp-status-ignored { background: var(--sp-info-bg); color: var(--sp-info); }
+.sitepulse .sp-php-fatal, .sitepulse .sp-php-parse { background: var(--sp-critical-bg); color: var(--sp-critical); }
+.sitepulse .sp-php-warning { background: var(--sp-medium-bg); color: var(--sp-medium); }
+.sitepulse .sp-php-notice, .sitepulse .sp-php-deprecated { background: var(--sp-info-bg); color: var(--sp-info); }
+.sitepulse .sp-scan-status { font-weight: 500; }
+.sitepulse .sp-scan-completed { color: var(--sp-ok); }
+.sitepulse .sp-scan-failed { color: var(--sp-high); }
+.sitepulse .sp-scan-cancelled { color: var(--sp-muted); }
+.sitepulse .sp-scan-running { color: var(--sp-low); }
+.sitepulse .sp-category { color: var(--sp-muted); font-size: 13px; }
+
+/* 5. Scan panel ------------------------------------------------------------ */
+.sitepulse .sp-scan-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.sitepulse .sp-scan-row .description { margin: 0; max-width: 70ch; }
+.sitepulse .sp-modules { margin-top: 12px; }
+.sitepulse .sp-modules summary { cursor: pointer; color: var(--sp-accent); }
+.sitepulse .sp-modules fieldset { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; }
+.sitepulse .sp-progress-wrap { flex: 1; }
+.sitepulse .sp-progress { height: 10px; background: var(--sp-soft); border-radius: 999px; overflow: hidden; border: 1px solid var(--sp-line); }
+.sitepulse .sp-progress-bar { display: block; height: 100%; background: var(--sp-accent); border-radius: 999px; transition: width .4s ease; }
+.sitepulse .sp-progress-text { margin: 8px 0 0; font-variant-numeric: tabular-nums; }
+.sitepulse .sp-progress-hint { margin-top: 4px; }
+.sitepulse .sp-inline-spinner { float: none; margin: 0 4px 0 0; }
+
+/* 6. Charts ---------------------------------------------------------------- */
+.sitepulse .sp-ring { width: 160px; height: 160px; }
+.sitepulse .sp-ring-track { fill: none; stroke: var(--sp-soft); stroke-width: 12; }
+.sitepulse .sp-ring-value { fill: none; stroke-width: 12; stroke-linecap: round; transition: stroke-dashoffset .6s ease; }
+.sitepulse .sp-grade-good .sp-ring-value { stroke: #00a32a; }
+.sitepulse .sp-grade-fair .sp-ring-value { stroke: #dba617; }
+.sitepulse .sp-grade-poor .sp-ring-value { stroke: #d63638; }
+.sitepulse .sp-ring-score { font-size: 34px; font-weight: 600; text-anchor: middle; fill: var(--sp-ink); }
+.sitepulse .sp-ring-max { font-size: 12px; text-anchor: middle; fill: var(--sp-muted); }
+.sitepulse .sp-grade-text { font-weight: 500; margin: 8px 0 0; }
+.sitepulse p.sp-grade-good { color: var(--sp-ok); }
+.sitepulse p.sp-grade-fair { color: var(--sp-medium); }
+.sitepulse p.sp-grade-poor { color: var(--sp-high); }
+.sitepulse .sp-bars { margin: 0; padding: 0; list-style: none; }
+.sitepulse .sp-bars li { display: grid; grid-template-columns: minmax(110px, 38%) 1fr 44px; align-items: center; gap: 10px; margin: 0 0 8px; }
+.sitepulse .sp-bar-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sitepulse .sp-bar-track { height: 10px; background: var(--sp-soft); border-radius: 999px; overflow: hidden; }
+.sitepulse .sp-bar-fill { display: block; height: 100%; border-radius: 999px; background: var(--sp-accent); min-width: 0; }
+.sitepulse .sp-bar-fill.sp-sev-critical { background: var(--sp-critical); }
+.sitepulse .sp-bar-fill.sp-sev-high { background: #d63638; }
+.sitepulse .sp-bar-fill.sp-sev-medium { background: #dba617; }
+.sitepulse .sp-bar-fill.sp-sev-low { background: #72aee6; }
+.sitepulse .sp-bar-fill.sp-sev-info { background: #a7aaad; }
+.sitepulse .sp-bar-value { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+.sitepulse .sp-trend { width: 100%; height: auto; display: block; }
+.sitepulse .sp-gridline { stroke: var(--sp-line); stroke-dasharray: 3 3; }
+.sitepulse .sp-axis { font-size: 10px; fill: var(--sp-muted); }
+.sitepulse .sp-trend-line { fill: none; stroke: var(--sp-accent); stroke-width: 2.5; stroke-linejoin: round; }
+.sitepulse .sp-trend-area { fill: var(--sp-accent); opacity: .08; }
+.sitepulse .sp-trend-dot { fill: #fff; stroke: var(--sp-accent); stroke-width: 2; }
+
+/* 7. Tables & lists -------------------------------------------------------- */
+.sitepulse .sp-compact td, .sitepulse .sp-compact th { padding: 8px 10px; }
+.sitepulse .sp-table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.sitepulse .sp-table-scroll > table { min-width: 560px; }
+.sitepulse .sp-url { color: var(--sp-muted); font-size: 12px; word-break: break-all; }
+.sitepulse .sp-message { word-break: break-word; }
+.sitepulse .sp-modules-cell { color: var(--sp-muted); font-size: 12px; }
+.sitepulse .sp-kv th { width: 30%; font-weight: 600; }
+.sitepulse .sp-checklist { list-style: none; margin: 0 0 12px; padding: 0; }
+.sitepulse .sp-checklist li { padding-left: 24px; position: relative; margin-bottom: 6px; }
+.sitepulse .sp-checklist li::before { position: absolute; left: 0; top: 0; font-family: dashicons; font-size: 18px; line-height: 1; }
+.sitepulse .sp-checklist .sp-ok::before { content: "\f147"; color: var(--sp-ok); }
+.sitepulse .sp-checklist .sp-warn::before { content: "\f534"; color: var(--sp-high); }
+.sitepulse .sp-checklist .sp-info::before { content: "\f348"; color: var(--sp-muted); }
+.sitepulse .sp-link-list { margin: 0; }
+.sitepulse .sp-module-list dt { font-weight: 600; margin-top: 10px; }
+.sitepulse .sp-module-list dd { margin: 2px 0 0; color: var(--sp-muted); max-width: 90ch; }
+.sitepulse .sp-log-search { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 12px; }
+.sitepulse .sp-subnav .subsubsub { float: none; margin: 0 0 12px; }
+.sitepulse .sp-recheck-result { font-size: 12px; margin-top: 4px; }
+.sitepulse .sp-recheck-resolved { color: var(--sp-ok); }
+.sitepulse .sp-recheck-present { color: var(--sp-medium); }
+.sitepulse .sp-recheck-error { color: var(--sp-high); }
+.sitepulse .column-severity { width: 90px; }
+.sitepulse .column-status { width: 110px; }
+.sitepulse .column-scanner { width: 130px; }
+.sitepulse .column-first_detected, .sitepulse .column-last_checked { width: 110px; }
+
+/* 8. Issue detail ---------------------------------------------------------- */
+.sitepulse .sp-detail { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
+.sitepulse .sp-detail-badges { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.sitepulse .sp-card h2.sp-detail-title { font-size: 20px; line-height: 1.3; margin: 12px 0; display: block; }
+.sitepulse .sp-detail-main h3 { font-size: 14px; margin: 20px 0 6px; }
+.sitepulse .sp-detail-main p { max-width: 80ch; }
+.sitepulse .sp-fix-links { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0 4px; }
+.sitepulse .sp-detail-side h3 { margin-top: 0; }
+
+/* 9. Settings -------------------------------------------------------------- */
+.sitepulse .sp-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 12px; border-bottom: 1px solid var(--sp-line); }
+.sitepulse .sp-tab { background: none; border: 0; border-bottom: 3px solid transparent; padding: 10px 14px; font-size: 14px; cursor: pointer; color: var(--sp-muted); }
+.sitepulse .sp-tab[aria-selected="true"] { color: var(--sp-ink); border-bottom-color: var(--sp-accent); font-weight: 600; }
+.sitepulse .sp-tab:focus-visible { outline: 2px solid var(--sp-accent); outline-offset: -2px; }
+.sitepulse .sp-section h2 { font-size: 16px; }
+.sitepulse .sp-check, .sitepulse .sp-radio { display: block; margin: 0 0 6px; }
+.sitepulse .sp-nested { margin-top: 10px; }
+.sitepulse .sp-nested legend { font-weight: 500; margin-bottom: 4px; }
+.sitepulse .sp-test-email p { margin: 0; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+
+/* 10. Dialog --------------------------------------------------------------- */
+.sp-dialog { border: 0; border-radius: var(--sp-radius, 8px); padding: 20px 24px; max-width: 440px; box-shadow: 0 10px 40px rgba(0, 0, 0, .25); }
+.sp-dialog::backdrop { background: rgba(0, 0, 0, .45); }
+.sp-dialog h2 { margin-top: 0; font-size: 18px; }
+.sp-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+/* 11. Responsive ----------------------------------------------------------- */
+@media (max-width: 1280px) {
+	.sitepulse .sp-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.sitepulse .sp-three { grid-template-columns: 1fr; }
+}
+@media (max-width: 960px) {
+	.sitepulse .sp-two, .sitepulse .sp-overview, .sitepulse .sp-detail { grid-template-columns: 1fr; }
+	.sitepulse .sp-scan-row { flex-direction: column; align-items: stretch; }
+	.sitepulse .sp-onboarding { flex-direction: column; }
+}
+@media (max-width: 600px) {
+	.sitepulse .sp-stat-grid { grid-template-columns: 1fr; }
+	.sitepulse .sp-bars li { grid-template-columns: 1fr 44px; }
+	.sitepulse .sp-bar-track { grid-column: 1 / -1; grid-row: 2; }
+	.sitepulse .sp-card { padding: 12px 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+	.sitepulse .sp-progress-bar, .sitepulse .sp-ring-value, .sitepulse .sp-tip::after { transition: none; }
+}
