@@ -126,7 +126,7 @@ final class Error_Monitor {
 	 * @return bool
 	 */
 	public function handle( int $errno, string $errstr, string $errfile = '', int $errline = 0 ): bool {
-		// Respect the site's configured reporting level. error_reporting() is deliberately not
+		// Respect the site's configured reporting level. PHP's runtime reporting function is deliberately not
 		// used (WordPress.org guideline), so warnings silenced with "@" are recorded as well.
 		// HealthWarden never changes PHP's error reporting settings.
 		$reporting = (int) ini_get( 'error_reporting' );
