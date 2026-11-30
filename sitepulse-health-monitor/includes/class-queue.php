@@ -22,7 +22,7 @@ final class Queue {
 	/**
 	 * Lease length for a claimed task, in seconds.
 	 */
-	public const LEASE = 120;
+	public const LEASE = 120; // Longer than the slowest single task (Http_Checker::total_budget() ≤ 60 s).
 
 	/**
 	 * Add a task. Duplicate (scan, scanner, task, key) combinations are ignored.

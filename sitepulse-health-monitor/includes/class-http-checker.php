@@ -65,23 +65,33 @@ final class Http_Checker {
 			'content_type'  => null,
 		);
 
-		$current = $url;
-		$start   = microtime( true );
+		$current  = $url;
+		$start    = microtime( true );
+		$deadline = $start + self::total_budget( $this->timeout );
 
 		for ( $hop = 0; $hop <= self::MAX_REDIRECTS; $hop++ ) {
 			$target = Security::validate_request_url( $current );
 			if ( is_wp_error( $target ) ) {
 				return $this->finish( $result, $this->state_for_validation_error( $target, $hop > 0 ), null, $target, $start );
 			}
+			if ( '' !== $target['ip'] && ! self::can_pin_dns() ) {
+				// Without cURL the connection cannot be pinned to the validated address (DNS rebinding).
+				return $this->finish( $result, self::BLOCKED, null, new WP_Error( 'sitepulse_no_curl', __( 'External links are only checked when the PHP cURL extension is available, so connections can be pinned to a verified public address.', 'sitepulse-health-monitor' ) ), $start );
+			}
+			// Request exactly the normalised host that was validated and pinned (e.g. without a trailing dot).
+			$current = self::with_host( $current, $target['host'] );
 
-			$response = $this->request( $current, 'HEAD', $target );
+			if ( microtime( true ) >= $deadline ) {
+				return $this->finish( $result, self::TEMPORARY, null, new WP_Error( 'sitepulse_deadline', __( 'The check took too long (slow server or long redirect chain).', 'sitepulse-health-monitor' ) ), $start );
+			}
+			$response = $this->request( $current, 'HEAD', $target, $deadline );
 			++$result['requests'];
 			$code = is_wp_error( $response ) ? 0 : (int) wp_remote_retrieve_response_code( $response );
 
 			// Many servers mishandle HEAD: confirm anything that is not a clear success/redirect with GET.
 			$head_ok = $code >= 200 && $code < 400;
 			if ( ! $head_ok && ! ( is_wp_error( $response ) && $this->is_dns_error( $response ) ) ) {
-				$response = $this->request( $current, 'GET', $target );
+				$response = $this->request( $current, 'GET', $target, $deadline );
 				++$result['requests'];
 				$code = is_wp_error( $response ) ? 0 : (int) wp_remote_retrieve_response_code( $response );
 			}
@@ -122,10 +132,10 @@ final class Http_Checker {
 	 * @param array{host:string,port:int,ip:string} $target Validated target.
 	 * @return array<string,mixed>|WP_Error
 	 */
-	private function request( string $url, string $method, array $target ) {
+	private function request( string $url, string $method, array $target, float $deadline ) {
 		$args = array(
 			'method'              => $method,
-			'timeout'             => $this->timeout,
+			'timeout'             => max( 1, min( $this->timeout, (int) ceil( $deadline - microtime( true ) ) ) ),
 			'redirection'         => 0,
 			'reject_unsafe_urls'  => '' !== $target['ip'],
 			'user-agent'          => self::user_agent(),
@@ -148,12 +158,58 @@ final class Http_Checker {
 			add_action( 'http_api_curl', $pin );
 		}
 
+		// WordPress's own safe-URL check only allows ports 80, 443 and 8080; SitePulse has
+		// already validated the target, so also allow its own allowlist (8443) for this request.
+		$ports = static fn( $allowed ) => array_values( array_unique( array_merge( (array) $allowed, Security::ALLOWED_PORTS ) ) );
+		add_filter( 'http_allowed_safe_ports', $ports );
+
 		$response = wp_remote_request( $url, $args );
 
+		remove_filter( 'http_allowed_safe_ports', $ports );
 		if ( $pin ) {
 			remove_action( 'http_api_curl', $pin );
 		}
 		return $response;
+	}
+
+	/**
+	 * Maximum total time for one URL check, across all redirects and retries.
+	 * Batches, locks and queue leases are sized from this value.
+	 *
+	 * @param int $timeout Per-request timeout.
+	 * @return int Seconds.
+	 */
+	public static function total_budget( int $timeout ): int {
+		return max( 10, 2 * $timeout );
+	}
+
+	/**
+	 * Whether WordPress will use cURL, which is required to pin connections to the validated IP.
+	 *
+	 * @return bool
+	 */
+	public static function can_pin_dns(): bool {
+		/**
+		 * Filters whether outbound connections can be pinned to the validated IP address.
+		 *
+		 * @param bool $can_pin Default: whether cURL with CURLOPT_RESOLVE is available.
+		 */
+		return (bool) apply_filters( 'sitepulse_can_pin_dns', function_exists( 'curl_init' ) && defined( 'CURLOPT_RESOLVE' ) );
+	}
+
+	/**
+	 * Replace the host of a URL.
+	 *
+	 * @param string $url  URL.
+	 * @param string $host New host.
+	 * @return string
+	 */
+	private static function with_host( string $url, string $host ): string {
+		$parts = wp_parse_url( $url );
+		if ( ! is_array( $parts ) || empty( $parts['host'] ) || $parts['host'] === $host ) {
+			return $url;
+		}
+		return (string) preg_replace( '#^([a-z][a-z0-9+.\-]*://)' . preg_quote( $parts['host'], '#' ) . '#i', '${1}' . $host, $url, 1 );
 	}
 
 	/**

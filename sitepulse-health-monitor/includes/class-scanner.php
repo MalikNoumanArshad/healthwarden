@@ -287,7 +287,8 @@ final class Scanner {
 		}
 
 		$budget = $time_budget ?? self::default_time_budget();
-		$lock   = new Lock( 'batch', $budget + 60 );
+		// The lock must outlive the slowest possible task started just before the deadline.
+		$lock   = new Lock( 'batch', $budget + Http_Checker::total_budget( (int) Settings::get( 'request_timeout' ) ) + 30 );
 		if ( ! $lock->acquire() ) {
 			return array(
 				'state' => 'busy',
