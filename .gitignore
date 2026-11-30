@@ -1,7 +1,6 @@
 # Dependencies and build output
 node_modules/
 dist/
-/healthwarden/
 
 # Test artifacts
 tests/e2e/test-results/
@@ -14,3 +13,7 @@ tests/e2e/storage/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Local submission files
+/error.md
+/*.zip
