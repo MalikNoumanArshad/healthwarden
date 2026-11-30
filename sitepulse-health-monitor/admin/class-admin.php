@@ -56,6 +56,8 @@ final class Admin {
 	public function __construct() {
 		add_action( 'admin_menu', array( $this, 'register_menu' ) );
 		add_action( 'admin_init', array( $this, 'register_settings' ) );
+		// options.php defaults to manage_options; use the SitePulse capability for its settings.
+		add_filter( 'option_page_capability_sitepulse_settings_group', array( Security::class, 'capability' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue' ) );
 		add_filter( 'plugin_action_links_' . plugin_basename( SITEPULSE_FILE ), array( $this, 'action_links' ) );
 		add_filter( 'set-screen-option', array( $this, 'save_screen_option' ), 10, 3 );
@@ -423,7 +425,7 @@ final class Admin {
 		header( 'Content-Type: text/html; charset=utf-8' );
 		header( 'X-Content-Type-Options: nosniff' );
 		header( 'X-Robots-Tag: noindex, nofollow' );
-		header( "Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:" );
+		header( 'Content-Security-Policy: ' . Reports::report_csp() );
 		if ( ! empty( $_GET['download'] ) ) {
 			header( 'Content-Disposition: attachment; filename="sitepulse-report-' . gmdate( 'Y-m-d' ) . '.html"' );
 		}

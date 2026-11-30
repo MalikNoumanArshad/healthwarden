@@ -129,6 +129,7 @@ $sitepulse_tool = static function ( string $tool, string $label, string $confirm
 	</ul>
 </section>
 
+<?php if ( ! is_multisite() || is_super_admin() ) : ?>
 <section class="sp-card" aria-labelledby="sp-sysinfo-title">
 	<h2 class="sp-card-title" id="sp-sysinfo-title"><?php esc_html_e( 'System information', 'sitepulse-health-monitor' ); ?></h2>
 	<p class="description"><?php esc_html_e( 'Useful when asking for support. It contains no passwords or server paths.', 'sitepulse-health-monitor' ); ?></p>
@@ -143,3 +144,4 @@ $sitepulse_tool = static function ( string $tool, string $label, string $confirm
 	<textarea id="sp-sysinfo" class="large-text code" rows="10" readonly><?php echo esc_textarea( $sitepulse_info ); ?></textarea>
 	<p><button type="button" class="button sp-copy" data-target="sp-sysinfo"><?php esc_html_e( 'Copy to clipboard', 'sitepulse-health-monitor' ); ?></button></p>
 </section>
+<?php endif; ?>
