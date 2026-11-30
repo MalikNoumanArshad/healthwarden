@@ -42,7 +42,7 @@ WordPress could not reach api.wordpress.org. Update results may be out of date. 
 
 - Enable **Settings → PHP errors → Capture PHP errors**.
 - Errors raised before HealthWarden loads (for example in plugins loaded earlier, or `wp-config.php`) cannot be captured by a plugin. Enable `WP_DEBUG_LOG` in `wp-config.php` and use **Logs → debug.log**.
-- Errors suppressed with `@` or excluded by the site's `error_reporting` level are intentionally ignored.
+- Error levels excluded by the site's `error_reporting` setting are intentionally ignored. Warnings that code silences with `@` are recorded, because HealthWarden never calls `error_reporting()`; if such an entry is expected behaviour of another plugin, you can ignore the issue.
 
 ## An issue I fixed is still open
 

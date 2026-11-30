@@ -154,13 +154,22 @@ class ConfigScannersTest extends TestCase {
 		$this->assertTrue( Error_Monitor::is_active() );
 
 		trigger_error( 'Login failed password=hunter2 in ' . WP_PLUGIN_DIR . '/demo/demo.php', E_USER_WARNING ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_trigger_error
-		@trigger_error( 'suppressed notice', E_USER_WARNING ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.PHP.DevelopmentFunctions.error_log_trigger_error
+		@trigger_error( 'silenced warning', E_USER_WARNING ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.PHP.DevelopmentFunctions.error_log_trigger_error
 
-		$this->assertCount( 2, $previous_calls, 'The previous handler still receives every error.' );
+		// Levels excluded by the site's own error_reporting setting are not recorded.
+		$site_level = ini_get( 'error_reporting' );
+		ini_set( 'error_reporting', (string) ( E_ALL & ~E_USER_WARNING ) ); // phpcs:ignore WordPress.PHP.IniSet.Risky -- Test only, restored below.
+		trigger_error( 'excluded by site level', E_USER_WARNING ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_trigger_error
+		ini_set( 'error_reporting', (string) $site_level ); // phpcs:ignore WordPress.PHP.IniSet.Risky
+
+		$this->assertCount( 3, $previous_calls, 'The previous handler still receives every error.' );
 		$instance->getValue()->shutdown();
 
-		$rows = Logger::query( Logger::TYPE_PHP )['rows'];
-		$this->assertCount( 1, $rows, '@-suppressed errors are not captured.' );
+		$messages = wp_list_pluck( Logger::query( Logger::TYPE_PHP )['rows'], 'message' );
+		$this->assertCount( 2, $messages, 'Errors silenced with @ are recorded (error_reporting() is never called); excluded levels are not.' );
+		$this->assertContains( 'silenced warning', $messages );
+		$this->assertNotContains( 'excluded by site level', $messages );
+		$rows = Logger::query( Logger::TYPE_PHP, array( 'search' => 'Login failed' ) )['rows'];
 		$this->assertSame( 'warning', $rows[0]->level );
 		$this->assertStringNotContainsString( 'hunter2', $rows[0]->message );
 		$this->assertStringNotContainsString( wp_normalize_path( WP_PLUGIN_DIR ), wp_normalize_path( $rows[0]->message ) );

@@ -126,9 +126,11 @@ final class Error_Monitor {
 	 * @return bool
 	 */
 	public function handle( int $errno, string $errstr, string $errfile = '', int $errline = 0 ): bool {
-		// error_reporting() honours "@" suppression and the site's own error_reporting level.
-		// Reads (never changes) the current level, so "@"-suppressed errors and the site's own level are respected.
-		if ( ! $this->busy && ( error_reporting() & $errno ) && ( $this->mask & $errno ) ) { // phpcs:ignore WordPress.PHP.DevelopmentFunctions.prevent_path_disclosure_error_reporting, WordPress.PHP.DiscouragedPHPFunctions.runtime_configuration_error_reporting, PluginCheck.CodeAnalysis.PHPErrorReporting.DirectErrorReportingCall
+		// Respect the site's configured reporting level. error_reporting() is deliberately not
+		// used (WordPress.org guideline), so warnings silenced with "@" are recorded as well.
+		// HealthWarden never changes PHP's error reporting settings.
+		$reporting = (int) ini_get( 'error_reporting' );
+		if ( ! $this->busy && ( $reporting & $errno ) && ( $this->mask & $errno ) ) {
 			$this->busy = true;
 			try {
 				$this->capture( $errno, $errstr, $errfile, $errline );

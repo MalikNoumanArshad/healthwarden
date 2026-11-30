@@ -55,7 +55,7 @@ PHP memory limit, admin memory limit, execution time, autoloaded options size, d
 
 ### PHP errors
 
-The optional monitor adds an error handler that records errors and then passes them on unchanged to any previously registered handler and to PHP itself, so logging and display settings keep working. It honours `@` suppression and the site's `error_reporting` level, stores at most 25 distinct errors per request, groups identical errors, shortens server paths and redacts secrets. Fatal errors are captured at shutdown. Errors raised before HealthWarden loads cannot be captured; the **Logs → debug.log** tab shows WordPress's own log when `WP_DEBUG_LOG` is enabled.
+The optional monitor adds an error handler that records errors and then passes them on unchanged to any previously registered handler and to PHP itself, so logging and display settings keep working. It respects the site's configured `error_reporting` level (it never calls or changes `error_reporting()`, so warnings silenced with `@` are recorded too), stores at most 25 distinct errors per request, groups identical errors, shortens server paths and redacts secrets. Fatal errors are captured at shutdown. Errors raised before HealthWarden loads cannot be captured; the **Logs → debug.log** tab shows WordPress's own log when `WP_DEBUG_LOG` is enabled.
 
 ### WordPress health
 
