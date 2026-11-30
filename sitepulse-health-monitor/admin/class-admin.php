@@ -389,6 +389,8 @@ final class Admin {
 		exit;
 	}
 
+	// phpcs:disable WordPress.Security.NonceVerification -- Every handler below calls $this->guard(), which verifies the capability and the nonce (check_admin_referer) before any input is read.
+
 	/**
 	 * CSV export.
 	 */
@@ -565,4 +567,5 @@ final class Admin {
 		}
 		$this->back( 'tools' );
 	}
+	// phpcs:enable WordPress.Security.NonceVerification
 }

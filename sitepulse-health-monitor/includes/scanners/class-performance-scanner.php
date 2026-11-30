@@ -249,7 +249,7 @@ class Performance_Scanner extends Check_Scanner {
 	private function autoload_size(): int {
 		global $wpdb;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		return (int) $wpdb->get_var( "SELECT SUM(LENGTH(option_value)) FROM {$wpdb->options} WHERE autoload IN ('yes','on','auto-on','auto')" );
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT SUM(LENGTH(option_value)) FROM %i WHERE autoload IN ('yes','on','auto-on','auto')", $wpdb->options ) );
 	}
 
 	/**
@@ -318,7 +318,7 @@ class Performance_Scanner extends Check_Scanner {
 					'timeout'     => (int) Settings::get( 'request_timeout' ),
 					'redirection' => 3,
 					'user-agent'  => \SitePulse\Http_Checker::user_agent(),
-					'sslverify'   => apply_filters( 'https_local_ssl_verify', false ), // Same policy as core loopbacks.
+					'sslverify'   => apply_filters( 'https_local_ssl_verify', false ), // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core filter: same SSL policy as WordPress loopback requests.
 				)
 			);
 			$elapsed = (int) round( ( microtime( true ) - $start ) * 1000 );

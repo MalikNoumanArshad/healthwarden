@@ -13,9 +13,9 @@ use SitePulse\Reports;
 
 defined( 'ABSPATH' ) || exit;
 
-$data['history'] = array();
+$sitepulse_history = array();
 foreach ( $scans as $sitepulse_scan ) {
-	$data['history'][] = array(
+	$sitepulse_history[] = array(
 		'id'       => (int) $sitepulse_scan->id,
 		'status'   => (string) $sitepulse_scan->status,
 		'trigger'  => (string) $sitepulse_scan->trigger_type,
@@ -26,6 +26,7 @@ foreach ( $scans as $sitepulse_scan ) {
 		'modules'  => $sitepulse_scan->modules,
 	);
 }
+$data             = array_merge( $data, array( 'history' => $sitepulse_history ) ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- View-scoped variable passed in by Admin::view(), not a global.
 $sitepulse_failed = array_filter( $scans, static fn( $s ) => in_array( $s->status, array( 'failed' ), true ) || ! empty( $s->stats['skipped_resolution'] ) );
 ?>
 <?php require __DIR__ . '/partials/scan-panel.php'; ?>

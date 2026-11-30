@@ -118,7 +118,7 @@ abstract class Url_Scanner extends Base_Scanner implements Content_Analyzer {
 				 */
 				$delay = (int) apply_filters( 'sitepulse_retry_delay', static::RETRY_DELAY );
 				Queue::defer( $task, max( 0, $delay ), array( 'url_id' => $url_id, 'retry' => 1 ) );
-				throw new Deferred_Task( $cost );
+				throw new Deferred_Task( $cost ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Internal control-flow signal carrying an integer; never displayed.
 			}
 			$row = Url_Store::save_result( $url_id, $result );
 		}

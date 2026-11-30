@@ -207,7 +207,7 @@ class Wordpress_Health_Scanner extends Check_Scanner {
 					continue;
 				}
 				/** This filter is documented in wp-admin/includes/class-wp-site-health.php */
-				$result = apply_filters( 'site_status_test_result', $result );
+				$result = apply_filters( 'site_status_test_result', $result ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core Site Health filter, applied exactly as core does.
 			} catch ( \Throwable $e ) {
 				continue;
 			}
