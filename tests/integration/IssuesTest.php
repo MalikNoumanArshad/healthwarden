@@ -2,17 +2,17 @@
 /**
  * Issue repository, lifecycle and health score.
  *
- * @package SitePulse\Tests
+ * @package HealthWarden\Tests
  */
 
-namespace SitePulse\Tests;
+namespace HealthWarden\Tests;
 
-use SitePulse\Health_Score;
-use SitePulse\Issues;
+use HealthWarden\Health_Score;
+use HealthWarden\Issues;
 
 /**
- * @covers \SitePulse\Issues
- * @covers \SitePulse\Health_Score
+ * @covers \HealthWarden\Issues
+ * @covers \HealthWarden\Health_Score
  */
 class IssuesTest extends TestCase {
 

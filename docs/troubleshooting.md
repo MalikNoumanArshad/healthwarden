@@ -2,19 +2,19 @@
 
 ## A scan never finishes or stays at the same percentage
 
-SitePulse processes scans in short batches. Batches run when:
+HealthWarden processes scans in short batches. Batches run when:
 
 1. WP-Cron runs (triggered by site visits), or
-2. the SitePulse dashboard or Scans page is open in a browser, or
-3. WP-CLI runs `wp sitepulse process` or `wp sitepulse scan`.
+2. the HealthWarden dashboard or Scans page is open in a browser, or
+3. WP-CLI runs `wp healthwarden process` or `wp healthwarden scan`.
 
 On low-traffic sites or hosts with `DISABLE_WP_CRON`, WP-Cron may rarely run. Fixes:
 
 - Keep the dashboard open while scanning, or click **Scans → Process next batch now**.
 - Ask your host for a server cron job every 5 minutes: `wget -q -O - https://example.com/wp-cron.php?doing_wp_cron >/dev/null 2>&1`, or `wp cron event run --due-now`.
-- Use `wp sitepulse scan` to run a whole scan from the command line.
+- Use `wp healthwarden scan` to run a whole scan from the command line.
 
-A scan that has not finished after 48 hours is stopped and marked failed (check **Logs → SitePulse activity**). Its partial results are kept, but no issue is resolved by it.
+A scan that has not finished after 48 hours is stopped and marked failed (check **Logs → HealthWarden activity**). Its partial results are kept, but no issue is resolved by it.
 
 ## Many external links are "blocked or inconclusive"
 
@@ -41,7 +41,7 @@ WordPress could not reach api.wordpress.org. Update results may be out of date. 
 ## PHP errors are not captured
 
 - Enable **Settings → PHP errors → Capture PHP errors**.
-- Errors raised before SitePulse loads (for example in plugins loaded earlier, or `wp-config.php`) cannot be captured by a plugin. Enable `WP_DEBUG_LOG` in `wp-config.php` and use **Logs → debug.log**.
+- Errors raised before HealthWarden loads (for example in plugins loaded earlier, or `wp-config.php`) cannot be captured by a plugin. Enable `WP_DEBUG_LOG` in `wp-config.php` and use **Logs → debug.log**.
 - Errors suppressed with `@` or excluded by the site's `error_reporting` level are intentionally ignored.
 
 ## An issue I fixed is still open

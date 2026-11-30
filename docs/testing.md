@@ -1,10 +1,10 @@
 # Testing
 
-SitePulse has two automated test suites and a release checklist.
+HealthWarden has two automated test suites and a release checklist.
 
 ## Integration tests (PHPUnit)
 
-The tests run against a **real WordPress installation**, not mocks of WordPress. Outbound HTTP requests and DNS lookups are mocked per test (`pre_http_request`, `sitepulse_pre_resolve_host`) so results are deterministic and no real website is contacted.
+The tests run against a **real WordPress installation**, not mocks of WordPress. Outbound HTTP requests and DNS lookups are mocked per test (`pre_http_request`, `healthwarden_pre_resolve_host`) so results are deterministic and no real website is contacted.
 
 Requirements: PHP 8.0+, PHPUnit 9.6 (`phpunit.phar`), a WordPress 6.5+ installation used only for testing.
 
@@ -12,8 +12,8 @@ Requirements: PHP 8.0+, PHPUnit 9.6 (`phpunit.phar`), a WordPress 6.5+ installat
 WP_ROOT=/path/to/test-wordpress php phpunit.phar
 ```
 
-- With the SQLite database integration, the tests use a separate database file (`.ht.sitepulse-tests.sqlite`, override with `SITEPULSE_TEST_DB_FILE`) and install WordPress into it automatically.
-- With MySQL/MariaDB, point `WP_ROOT` at a dedicated test installation. **The tests create and delete posts, options and SitePulse data; never run them against a production site.**
+- With the SQLite database integration, the tests use a separate database file (`.ht.healthwarden-tests.sqlite`, override with `HEALTHWARDEN_TEST_DB_FILE`) and install WordPress into it automatically.
+- With MySQL/MariaDB, point `WP_ROOT` at a dedicated test installation. **The tests create and delete posts, options and HealthWarden data; never run them against a production site.**
 
 ### What is covered
 
@@ -60,10 +60,10 @@ Current result: **9 tests passing** on a Local (nginx, PHP 8.2, MySQL 8.0.35, Wo
 
 ```bash
 # Syntax on the minimum supported PHP version
-find sitepulse-health-monitor -name '*.php' -exec php8.0 -l {} \;
+find healthwarden -name '*.php' -exec php8.0 -l {} \;
 
 # WordPress.org Plugin Check (install the "Plugin Check" plugin first)
-wp plugin check sitepulse-health-monitor
+wp plugin check healthwarden
 ```
 
 ## Manual checks before a release

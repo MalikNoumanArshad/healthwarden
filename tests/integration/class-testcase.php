@@ -1,16 +1,16 @@
 <?php
 /**
- * Base test case: resets SitePulse state and provides HTTP/DNS mocks.
+ * Base test case: resets HealthWarden state and provides HTTP/DNS mocks.
  *
- * @package SitePulse\Tests
+ * @package HealthWarden\Tests
  */
 
-namespace SitePulse\Tests;
+namespace HealthWarden\Tests;
 
 use PHPUnit\Framework\TestCase as PHPUnitTestCase;
-use SitePulse\Database;
-use SitePulse\Scanner;
-use SitePulse\Settings;
+use HealthWarden\Database;
+use HealthWarden\Scanner;
+use HealthWarden\Settings;
 
 /**
  * Thrown instead of wp_die() during tests.
@@ -65,25 +65,25 @@ abstract class TestCase extends PHPUnitTestCase {
 		delete_option( Settings::OPTION );
 		add_option( Settings::OPTION, Settings::defaults() );
 		Settings::flush();
-		\SitePulse\Lock::clear( 'batch' );
-		\SitePulse\Lock::clear( 'scan_start' );
-		foreach ( array( \SitePulse\Logger::TYPE_404, \SitePulse\Logger::TYPE_PHP, \SitePulse\Logger::TYPE_VITALS ) as $sitepulse_type ) {
-			\SitePulse\Logger::forget_count( $sitepulse_type );
+		\HealthWarden\Lock::clear( 'batch' );
+		\HealthWarden\Lock::clear( 'scan_start' );
+		foreach ( array( \HealthWarden\Logger::TYPE_404, \HealthWarden\Logger::TYPE_PHP, \HealthWarden\Logger::TYPE_VITALS ) as $healthwarden_type ) {
+			\HealthWarden\Logger::forget_count( $healthwarden_type );
 		}
-		$GLOBALS['sitepulse_test_mails'] = array();
+		$GLOBALS['healthwarden_test_mails'] = array();
 		$this->routes                    = array();
 		$this->requests                  = array();
 
 		$this->add_hook( 'pre_http_request', array( $this, 'mock_request' ), 10, 3 );
 		$this->add_hook(
-			'sitepulse_pre_resolve_host',
+			'healthwarden_pre_resolve_host',
 			static function ( $pre, $host ) {
 				return 'no-such-host.example' === $host || str_contains( $host, 'nxdomain' ) ? array() : array( '93.184.216.34' );
 			},
 			10,
 			2
 		);
-		$this->add_hook( 'sitepulse_retry_delay', static fn() => 0 );
+		$this->add_hook( 'healthwarden_retry_delay', static fn() => 0 );
 		wp_set_current_user( 1 );
 	}
 
@@ -218,7 +218,7 @@ abstract class TestCase extends PHPUnitTestCase {
 	 */
 	protected function issues_by_type( string $scanner, string $status = 'active' ): array {
 		$out = array();
-		foreach ( \SitePulse\Issues::query(
+		foreach ( \HealthWarden\Issues::query(
 			array(
 				'scanner'  => $scanner,
 				'status'   => $status,

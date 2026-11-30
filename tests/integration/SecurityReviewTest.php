@@ -3,41 +3,41 @@
  * Regression tests for the findings of the pre-release security review
  * (see docs/security-review.md, finding ids in brackets).
  *
- * @package SitePulse\Tests
+ * @package HealthWarden\Tests
  */
 
-namespace SitePulse\Tests;
+namespace HealthWarden\Tests;
 
-use SitePulse\Http_Checker;
-use SitePulse\Logger;
-use SitePulse\Not_Found_Monitor;
-use SitePulse\Reports;
-use SitePulse\Security;
-use SitePulse\Settings;
+use HealthWarden\Http_Checker;
+use HealthWarden\Logger;
+use HealthWarden\Not_Found_Monitor;
+use HealthWarden\Reports;
+use HealthWarden\Security;
+use HealthWarden\Settings;
 
 /**
- * @covers \SitePulse\Security
- * @covers \SitePulse\Http_Checker
- * @covers \SitePulse\Not_Found_Monitor
+ * @covers \HealthWarden\Security
+ * @covers \HealthWarden\Http_Checker
+ * @covers \HealthWarden\Not_Found_Monitor
  */
 class SecurityReviewTest extends TestCase {
 
 	/** [C1] Other ports on the site's own host are not reachable through the internal shortcut. */
 	public function test_internal_host_on_other_port_is_refused(): void {
-		foreach ( array( 'http://sitepulse.test:6379/', 'http://sitepulse.test:9200/_cat', 'http://sitepulse.test:2375/containers/json' ) as $url ) {
+		foreach ( array( 'http://healthwarden.test:6379/', 'http://healthwarden.test:9200/_cat', 'http://healthwarden.test:2375/containers/json' ) as $url ) {
 			$result = Security::validate_request_url( $url );
 			$this->assertInstanceOf( \WP_Error::class, $result, $url );
 		}
-		$this->assertIsArray( Security::validate_request_url( 'http://sitepulse.test/page/' ) );
-		$this->assertIsArray( Security::validate_request_url( 'https://sitepulse.test/page/' ), 'http ↔ https on default ports is still the site itself.' );
+		$this->assertIsArray( Security::validate_request_url( 'http://healthwarden.test/page/' ) );
+		$this->assertIsArray( Security::validate_request_url( 'https://healthwarden.test/page/' ), 'http ↔ https on default ports is still the site itself.' );
 	}
 
 	/** [C1] An external page cannot redirect the checker into a service on the site's host. */
 	public function test_external_redirect_into_internal_port_is_not_followed(): void {
-		$this->routes['https://example.com/r'] = $this->response( 302, array( 'location' => 'http://sitepulse.test:6379/' ) );
+		$this->routes['https://example.com/r'] = $this->response( 302, array( 'location' => 'http://healthwarden.test:6379/' ) );
 		$result                                = ( new Http_Checker( 5 ) )->check( 'https://example.com/r' );
 		$this->assertSame( Http_Checker::BLOCKED, $result['state'] );
-		$this->assertSame( 0, $this->request_count( 'http://sitepulse.test:6379/' ) );
+		$this->assertSame( 0, $this->request_count( 'http://healthwarden.test:6379/' ) );
 	}
 
 	/** [S2] IPv4 addresses embedded in IPv6 are checked as IPv4. */
@@ -51,14 +51,14 @@ class SecurityReviewTest extends TestCase {
 
 	/** [S3a] Without cURL (no DNS pinning) external URLs are not requested. */
 	public function test_external_checks_require_dns_pinning(): void {
-		$this->add_hook( 'sitepulse_can_pin_dns', '__return_false' );
+		$this->add_hook( 'healthwarden_can_pin_dns', '__return_false' );
 		$this->routes['https://example.com/x']   = $this->response( 200 );
-		$this->routes['http://sitepulse.test/x'] = $this->response( 200 );
+		$this->routes['http://healthwarden.test/x'] = $this->response( 200 );
 		$external                                = ( new Http_Checker( 5 ) )->check( 'https://example.com/x' );
 		$this->assertSame( Http_Checker::BLOCKED, $external['state'] );
-		$this->assertSame( 'sitepulse_no_curl', $external['error_code'] );
+		$this->assertSame( 'healthwarden_no_curl', $external['error_code'] );
 		$this->assertSame( 0, $this->request_count( 'https://example.com/x' ) );
-		$this->assertSame( Http_Checker::OK, ( new Http_Checker( 5 ) )->check( 'http://sitepulse.test/x' )['state'], 'Internal URLs need no pinning.' );
+		$this->assertSame( Http_Checker::OK, ( new Http_Checker( 5 ) )->check( 'http://healthwarden.test/x' )['state'], 'Internal URLs need no pinning.' );
 	}
 
 	/** [S3b] The request goes to the normalised host that was validated and pinned. */
@@ -89,7 +89,7 @@ class SecurityReviewTest extends TestCase {
 		$this->assertSame( 10, Http_Checker::total_budget( 5 ) );
 		$result = ( new Http_Checker( 5 ) )->check( 'https://example.com/hop1' );
 		$this->assertSame( Http_Checker::TEMPORARY, $result['state'] );
-		$this->assertSame( 'sitepulse_deadline', $result['error_code'] );
+		$this->assertSame( 'healthwarden_deadline', $result['error_code'] );
 		$this->assertSame( 0, $this->request_count( 'https://example.com/hop3' ) );
 	}
 
@@ -111,10 +111,11 @@ class SecurityReviewTest extends TestCase {
 		$this->assertCount( 1, $this->issues_by_type( 'not_found' )['broken_internal_404'] );
 	}
 
-	/** [C4] Saving settings through options.php uses the SitePulse capability. */
-	public function test_settings_page_uses_sitepulse_capability(): void {
-		$this->add_hook( 'sitepulse_capability', static fn() => 'manage_network_options' );
-		$this->assertSame( 'manage_network_options', apply_filters( 'option_page_capability_sitepulse_settings_group', 'manage_options' ) );
+	/** [C4] Saving settings through options.php uses the HealthWarden capability. */
+	public function test_settings_page_uses_healthwarden_capability(): void {
+		new \HealthWarden\Admin\Admin(); // Registers the filter (normally loaded on admin requests).
+		$this->add_hook( 'healthwarden_capability', static fn() => 'manage_network_options' );
+		$this->assertSame( 'manage_network_options', apply_filters( 'option_page_capability_healthwarden_settings_group', 'manage_options' ) );
 	}
 
 	/** [S1] When a log is full, new entries are refused but existing ones keep counting. */
@@ -134,11 +135,11 @@ class SecurityReviewTest extends TestCase {
 		$this->assertStringNotContainsString( '/home/alice', $out );
 		$this->assertStringContainsString( 'sessions/sess_abc.tmp', $out );
 
-		$this->assertSame( '/unsubscribe/[redacted]/', Not_Found_Monitor::clean_request_path( '/unsubscribe/a8f5f167f44f4964e6c998dee827110c4a1b2c3d/' ) );
-		$this->assertSame( '/user/[email]', Not_Found_Monitor::clean_request_path( '/user/bob@example.com' ) );
+		$this->assertSame( '/unsubscribe/redacted-token/', Not_Found_Monitor::clean_request_path( '/unsubscribe/a8f5f167f44f4964e6c998dee827110c4a1b2c3d/' ) );
+		$this->assertSame( '/user/redacted-email', Not_Found_Monitor::clean_request_path( '/user/bob@example.com' ) );
 		$this->assertSame( '/blog/2019/spring-sale/', Not_Found_Monitor::clean_request_path( '/blog/2019/spring-sale/' ), 'Ordinary paths are untouched.' );
 		$this->assertSame( '/how-to-fix-broken-links-in-wordpress-2024-guide/', Not_Found_Monitor::clean_request_path( '/how-to-fix-broken-links-in-wordpress-2024-guide/' ), 'Long slugs are not mistaken for tokens.' );
-		$this->assertSame( '/reset/[redacted]', Not_Found_Monitor::clean_request_path( '/reset/aZ3kP9qR7sT1uV5wX8yB2cD4eF6gH0jK' ), 'Mixed-case tokens are redacted.' );
+		$this->assertSame( '/reset/redacted-token', Not_Found_Monitor::clean_request_path( '/reset/aZ3kP9qR7sT1uV5wX8yB2cD4eF6gH0jK' ), 'Mixed-case tokens are redacted.' );
 	}
 
 	/** Report: no inline event handlers; the only script is allowed by its CSP hash. */

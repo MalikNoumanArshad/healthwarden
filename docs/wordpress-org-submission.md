@@ -1,22 +1,22 @@
 # WordPress.org submission checklist
 
-What is needed to publish SitePulse in the WordPress.org plugin directory, and where the project stands. Requirements come from the [Detailed Plugin Guidelines](https://developer.wordpress.org/plugins/wordpress-org/detailed-plugin-guidelines/) and the [plugin submission process](https://developer.wordpress.org/plugins/wordpress-org/how-to-use-subversion/).
+What is needed to publish HealthWarden in the WordPress.org plugin directory, and where the project stands. Requirements come from the [Detailed Plugin Guidelines](https://developer.wordpress.org/plugins/wordpress-org/detailed-plugin-guidelines/) and the [plugin submission process](https://developer.wordpress.org/plugins/wordpress-org/how-to-use-subversion/).
 
 ## 1. Automated checks
 
 | Requirement | Status |
 | --- | --- |
-| Official **Plugin Check** (PCP) plugin reports no errors | Done: 0 errors. Run `wp plugin check sitepulse-health-monitor` before every submission. |
+| Official **Plugin Check** (PCP) plugin reports no errors | Done: 0 errors. Run `wp plugin check healthwarden` before every submission. |
 | Valid `readme.txt` (header fields, short description ≤ 150 characters, ≤ 5 tags, Stable tag, Tested up to) | Done |
-| Plugin name does not contain trademarks ("WordPress", "WP" at the start, other brands) | Done: renamed to "SitePulse Health Monitor" |
-| Unique slug not used by another plugin | Done: `sitepulse` is taken by an unrelated plugin; `sitepulse-health-monitor` was verified as available on 2026-11-30 |
-| Text domain equals the slug | Done: `sitepulse-health-monitor` |
-| Plugin Name produces the slug | Done: WordPress.org derives the initial slug from the `Plugin Name` header, so the name is "SitePulse Health Monitor" (→ `sitepulse-health-monitor`). A name like "SitePulse – Site Health & Fix Monitor" produced a different slug and 767 text-domain errors on upload. |
+| Plugin name respects trademarks and is distinctive | Done: "HealthWarden". The first names were rejected: "WordPress" is a trademark, and "SitePulse" is used by an existing WordPress monitoring plugin and is a registered trademark. Check new names with a web search and the WordPress.org directory before submitting. |
+| Unique slug not used by another plugin | Done: `healthwarden` (verified free on WordPress.org on 2026-11-30). |
+| Text domain equals the slug | Done: `healthwarden` |
+| Plugin Name produces the slug | Done: WordPress.org derives the initial slug from the `Plugin Name` header, so the name is exactly "HealthWarden" (→ `healthwarden`). Adding words to the name would change the slug and cause text-domain errors on upload. |
 | GPL-compatible license, declared in plugin header and readme | Done: GPL-2.0-or-later, full text in `LICENSE` |
 
 ## 2. Guideline requirements (manual review)
 
-| Guideline | How SitePulse meets it |
+| Guideline | How HealthWarden meets it |
 | --- | --- |
 | No tracking or phoning home without consent | No telemetry. Outbound requests only happen during checks the admin runs (documented under "External services" in readme.txt). |
 | External services must be documented | Done: "External services" section in readme.txt. |
@@ -25,14 +25,14 @@ What is needed to publish SitePulse in the WordPress.org plugin directory, and w
 | No external loading of scripts/styles | Done: all assets are bundled. |
 | Security: sanitize input, escape output, nonces, capability checks, prepared SQL | Done: see [security-review.md](security-review.md). |
 | Use WordPress APIs (HTTP API, Settings API, WP-Cron, wp_mail) | Done |
-| Unique prefixes for functions, classes, options, hooks | Done: `SitePulse\` namespace, `sitepulse_` prefix. |
-| Don't spam the admin (notices, nags, upsells) | Done: one dismissible onboarding panel on SitePulse's own dashboard only. |
-| Don't load assets on every admin page | Done: admin CSS/JS only load on SitePulse screens. |
+| Unique prefixes for functions, classes, options, hooks | Done: `HealthWarden\` namespace, `healthwarden_` prefix. |
+| Don't spam the admin (notices, nags, upsells) | Done: one dismissible onboarding panel on HealthWarden's own dashboard only. |
+| Don't load assets on every admin page | Done: admin CSS/JS only load on HealthWarden screens. |
 | Uninstall cleans up (or gives the choice) | Done: `uninstall.php` honours the "Delete all data" setting. |
 
 ## 3. Things only you can do
 
-1. **WordPress.org account.** Log in at wordpress.org with the account whose username is in `Contributors:` in readme.txt (`noumanarshad`). The Contributors field must contain WordPress.org usernames, not GitHub names. Enable two-factor authentication (required for committers).
+1. **WordPress.org account.** Log in at wordpress.org with the account whose username is in `Contributors:` in readme.txt (`nouman662`). The Contributors field must contain WordPress.org usernames, not GitHub names. Enable two-factor authentication (required for committers).
 2. **Submit the ZIP** at https://wordpress.org/plugins/developers/add/. Build it with `python bin/build-zip.py`; it contains only the plugin folder (no tests, docs or node_modules). Review typically takes several weeks; reviewers reply by email to the account's address.
 3. **Answer the reviewer's email** promptly; most plugins get at least one round of requested changes.
 4. **After approval**, you receive SVN access:
@@ -44,7 +44,7 @@ What is needed to publish SitePulse in the WordPress.org plugin directory, and w
 
 - [ ] `WP_ROOT=… php phpunit.phar` passes (integration tests)
 - [ ] Playwright E2E tests pass
-- [ ] `wp plugin check sitepulse-health-monitor` shows 0 errors
-- [ ] Version bumped in `sitepulse.php` (header and `SITEPULSE_VERSION`), `readme.txt` (Stable tag) and `CHANGELOG.md`
-- [ ] `SITEPULSE_DB_VERSION` bumped if the schema changed (upgrade runs automatically)
+- [ ] `wp plugin check healthwarden` shows 0 errors
+- [ ] Version bumped in `healthwarden.php` (header and `HEALTHWARDEN_VERSION`), `readme.txt` (Stable tag) and `CHANGELOG.md`
+- [ ] `HEALTHWARDEN_DB_VERSION` bumped if the schema changed (upgrade runs automatically)
 - [ ] ZIP rebuilt and smoke-tested on a clean site

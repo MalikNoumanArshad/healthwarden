@@ -8,34 +8,34 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the module layout, scan engine and da
 
 | Filter | Arguments | Purpose |
 | --- | --- | --- |
-| `sitepulse_capability` | `string $cap` (default `manage_options`) | Capability required for all SitePulse screens, handlers and REST routes. |
-| `sitepulse_scanners` | `Scanner_Interface[] $scanners` | Add, replace or remove scanners. |
-| `sitepulse_severity_weights` | `array $weights` | Points deducted per open issue, by severity. |
-| `sitepulse_category_cap` | `float $cap` (default 30) | Maximum deduction per category. |
-| `sitepulse_http_user_agent` | `string $ua` | User agent for link checks. |
-| `sitepulse_is_url_excluded` | `bool $excluded, string $url` | Final say on skipping a URL. |
-| `sitepulse_pre_resolve_host` | `string[]\|null $ips, string $host` | Override DNS resolution for the SSRF check (tests, special networks). Returning addresses does **not** bypass the private-address check. |
-| `sitepulse_retry_delay` | `int $seconds` (default 60) | Delay before a transiently failing URL is retried within a scan. |
-| `sitepulse_log_404` | `bool $log` | Skip logging the current 404. |
+| `healthwarden_capability` | `string $cap` (default `manage_options`) | Capability required for all HealthWarden screens, handlers and REST routes. |
+| `healthwarden_scanners` | `Scanner_Interface[] $scanners` | Add, replace or remove scanners. |
+| `healthwarden_severity_weights` | `array $weights` | Points deducted per open issue, by severity. |
+| `healthwarden_category_cap` | `float $cap` (default 30) | Maximum deduction per category. |
+| `healthwarden_http_user_agent` | `string $ua` | User agent for link checks. |
+| `healthwarden_is_url_excluded` | `bool $excluded, string $url` | Final say on skipping a URL. |
+| `healthwarden_pre_resolve_host` | `string[]\|null $ips, string $host` | Override DNS resolution for the SSRF check (tests, special networks). Returning addresses does **not** bypass the private-address check. |
+| `healthwarden_retry_delay` | `int $seconds` (default 60) | Delay before a transiently failing URL is retried within a scan. |
+| `healthwarden_log_404` | `bool $log` | Skip logging the current 404. |
 
 ### Actions
 
 | Action | Arguments | When |
 | --- | --- | --- |
-| `sitepulse_scan_completed` | `int $scan_id, array $stats` | After a scan completed and issues were updated. |
-| `sitepulse_db_upgraded` | `string $from, string $to` | After the schema was installed or upgraded. |
+| `healthwarden_scan_completed` | `int $scan_id, array $stats` | After a scan completed and issues were updated. |
+| `healthwarden_db_upgraded` | `string $from, string $to` | After the schema was installed or upgraded. |
 
 ## Adding a scanner
 
-Implement `SitePulse\Scanners\Scanner_Interface`, or extend `Check_Scanner` for a fixed list of configuration checks:
+Implement `HealthWarden\Scanners\Scanner_Interface`, or extend `Check_Scanner` for a fixed list of configuration checks:
 
 ```php
-add_filter( 'sitepulse_scanners', function ( array $scanners ) {
+add_filter( 'healthwarden_scanners', function ( array $scanners ) {
 	$scanners[] = new My_Robots_Scanner();
 	return $scanners;
 } );
 
-class My_Robots_Scanner extends \SitePulse\Scanners\Check_Scanner {
+class My_Robots_Scanner extends \HealthWarden\Scanners\Check_Scanner {
 	public function get_id(): string { return 'robots'; }
 	public function get_label(): string { return __( 'Robots', 'my-plugin' ); }
 
@@ -64,11 +64,11 @@ Rules every scanner must follow:
 - `recheck()` returns `true` (still present), `false` (verifiably gone) or `null` (cannot be verified individually).
 - Never modify site content, settings, plugins, themes or files.
 
-Note: the scan module list in Settings is fixed to the built-in modules in 1.0. Custom scanners run when a scan is started with their id, for example `wp sitepulse scan --modules=robots`.
+Note: the scan module list in Settings is fixed to the built-in modules in 1.0. Custom scanners run when a scan is started with their id, for example `wp healthwarden scan --modules=robots`.
 
 ## REST API
 
-Namespace `sitepulse/v1`. Every route requires the SitePulse capability; cookie-authenticated requests need the `X-WP-Nonce` header (`wp_rest` nonce).
+Namespace `healthwarden/v1`. Every route requires the HealthWarden capability; cookie-authenticated requests need the `X-WP-Nonce` header (`wp_rest` nonce).
 
 | Method | Route | Body | Result |
 | --- | --- | --- | --- |
@@ -83,10 +83,10 @@ Namespace `sitepulse/v1`. Every route requires the SitePulse capability; cookie-
 ## WP-CLI
 
 ```bash
-wp sitepulse scan [--modules=links,images] [--no-wait]   # start and run a scan to completion
-wp sitepulse process [--max-seconds=240]                 # continue a running scan (server cron)
-wp sitepulse status                                      # score, open issues, scan progress
-wp sitepulse cancel                                      # cancel the running scan
+wp healthwarden scan [--modules=links,images] [--no-wait]   # start and run a scan to completion
+wp healthwarden process [--max-seconds=240]                 # continue a running scan (server cron)
+wp healthwarden status                                      # score, open issues, scan progress
+wp healthwarden cancel                                      # cancel the running scan
 ```
 
 Configuration checks run under WP-CLI describe the command-line PHP, which may differ from the web server's PHP.
@@ -96,4 +96,4 @@ Configuration checks run under WP-CLI describe the command-line PHP, which may d
 - Times are stored in UTC (`Y-m-d H:i:s`) and displayed in the site's timezone.
 - `issues.fingerprint` = `md5(scanner|fingerprint_type or type|object_type|object_id|object_ref|affected_url|key)`.
 - `issues.details` and `scans.stats` are JSON.
-- Bump `SITEPULSE_DB_VERSION` when changing the schema in `Database::install()`; `dbDelta()` applies the change on the next admin request. Add data migrations to `Database::run_migrations()`.
+- Bump `HEALTHWARDEN_DB_VERSION` when changing the schema in `Database::install()`; `dbDelta()` applies the change on the next admin request. Add data migrations to `Database::run_migrations()`.

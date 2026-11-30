@@ -2,15 +2,15 @@
 /**
  * SSRF protection, redaction and URL cleaning.
  *
- * @package SitePulse\Tests
+ * @package HealthWarden\Tests
  */
 
-namespace SitePulse\Tests;
+namespace HealthWarden\Tests;
 
-use SitePulse\Security;
+use HealthWarden\Security;
 
 /**
- * @covers \SitePulse\Security
+ * @covers \HealthWarden\Security
  */
 class SecurityTest extends TestCase {
 
@@ -44,29 +44,29 @@ class SecurityTest extends TestCase {
 
 	public function unsafe_urls(): array {
 		return array(
-			'loopback ip'      => array( 'http://127.0.0.1/', 'sitepulse_unsafe' ),
-			'metadata service' => array( 'http://169.254.169.254/latest/meta-data/', 'sitepulse_unsafe' ),
-			'private ip'       => array( 'http://10.1.2.3/admin', 'sitepulse_unsafe' ),
-			'ipv6 loopback'    => array( 'http://[::1]/', 'sitepulse_unsafe' ),
-			'localhost'        => array( 'http://localhost/', 'sitepulse_unsafe' ),
-			'dot local'        => array( 'http://printer.local/', 'sitepulse_unsafe' ),
-			'single label'     => array( 'http://intranet/', 'sitepulse_unsafe' ),
-			'credentials'      => array( 'https://user:pass@example.com/', 'sitepulse_unsafe' ),
-			'ssh port'         => array( 'http://example.com:22/', 'sitepulse_unsafe' ),
-			'redis port'       => array( 'http://example.com:6379/', 'sitepulse_unsafe' ),
-			'ftp scheme'       => array( 'ftp://example.com/file', 'sitepulse_malformed' ),
-			'file scheme'      => array( 'file:///etc/passwd', 'sitepulse_malformed' ),
-			'gopher'           => array( 'gopher://example.com/', 'sitepulse_malformed' ),
-			'no host'          => array( 'http:///path', 'sitepulse_malformed' ),
-			'dns failure'      => array( 'https://no-such-host.example/', 'sitepulse_dns' ),
+			'loopback ip'      => array( 'http://127.0.0.1/', 'healthwarden_unsafe' ),
+			'metadata service' => array( 'http://169.254.169.254/latest/meta-data/', 'healthwarden_unsafe' ),
+			'private ip'       => array( 'http://10.1.2.3/admin', 'healthwarden_unsafe' ),
+			'ipv6 loopback'    => array( 'http://[::1]/', 'healthwarden_unsafe' ),
+			'localhost'        => array( 'http://localhost/', 'healthwarden_unsafe' ),
+			'dot local'        => array( 'http://printer.local/', 'healthwarden_unsafe' ),
+			'single label'     => array( 'http://intranet/', 'healthwarden_unsafe' ),
+			'credentials'      => array( 'https://user:pass@example.com/', 'healthwarden_unsafe' ),
+			'ssh port'         => array( 'http://example.com:22/', 'healthwarden_unsafe' ),
+			'redis port'       => array( 'http://example.com:6379/', 'healthwarden_unsafe' ),
+			'ftp scheme'       => array( 'ftp://example.com/file', 'healthwarden_malformed' ),
+			'file scheme'      => array( 'file:///etc/passwd', 'healthwarden_malformed' ),
+			'gopher'           => array( 'gopher://example.com/', 'healthwarden_malformed' ),
+			'no host'          => array( 'http:///path', 'healthwarden_malformed' ),
+			'dns failure'      => array( 'https://no-such-host.example/', 'healthwarden_dns' ),
 		);
 	}
 
 	public function test_hostname_resolving_to_private_ip_is_rejected(): void {
-		$this->add_hook( 'sitepulse_pre_resolve_host', static fn( $pre, $host ) => 'rebind.example.com' === $host ? array( '93.184.216.34', '192.168.0.10' ) : $pre, 20, 2 );
+		$this->add_hook( 'healthwarden_pre_resolve_host', static fn( $pre, $host ) => 'rebind.example.com' === $host ? array( '93.184.216.34', '192.168.0.10' ) : $pre, 20, 2 );
 		$result = Security::validate_request_url( 'https://rebind.example.com/' );
 		$this->assertWPError( $result );
-		$this->assertSame( 'sitepulse_unsafe', $result->get_error_code() );
+		$this->assertSame( 'healthwarden_unsafe', $result->get_error_code() );
 	}
 
 	public function test_public_url_returns_pinned_ip(): void {

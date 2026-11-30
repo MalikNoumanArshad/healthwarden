@@ -2,15 +2,15 @@
 /**
  * URL check classification.
  *
- * @package SitePulse\Tests
+ * @package HealthWarden\Tests
  */
 
-namespace SitePulse\Tests;
+namespace HealthWarden\Tests;
 
-use SitePulse\Http_Checker;
+use HealthWarden\Http_Checker;
 
 /**
- * @covers \SitePulse\Http_Checker
+ * @covers \HealthWarden\Http_Checker
  */
 class HttpCheckerTest extends TestCase {
 
@@ -72,7 +72,7 @@ class HttpCheckerTest extends TestCase {
 		$this->routes['https://example.com/loop'] = $this->response( 302, array( 'location' => 'https://example.com/loop' ) );
 		$result                                   = $this->check( 'https://example.com/loop' );
 		$this->assertSame( Http_Checker::BROKEN, $result['state'] );
-		$this->assertSame( 'sitepulse_too_many_redirects', $result['error_code'] );
+		$this->assertSame( 'healthwarden_too_many_redirects', $result['error_code'] );
 	}
 
 	/**
@@ -104,7 +104,7 @@ class HttpCheckerTest extends TestCase {
 	public function test_dns_failure_is_broken(): void {
 		$result = $this->check( 'https://no-such-host.example/' );
 		$this->assertSame( Http_Checker::BROKEN, $result['state'] );
-		$this->assertSame( 'sitepulse_dns', $result['error_code'] );
+		$this->assertSame( 'healthwarden_dns', $result['error_code'] );
 		$this->assertSame( array(), $this->requests, 'No request is sent when DNS fails.' );
 	}
 

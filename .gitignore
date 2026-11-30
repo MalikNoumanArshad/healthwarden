@@ -1,7 +1,7 @@
 # Dependencies and build output
 node_modules/
 dist/
-/sitepulse/
+/healthwarden/
 
 # Test artifacts
 tests/e2e/test-results/

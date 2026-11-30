@@ -2,18 +2,18 @@
 /**
  * Capabilities, nonces and REST permission checks.
  *
- * @package SitePulse\Tests
+ * @package HealthWarden\Tests
  */
 
-namespace SitePulse\Tests;
+namespace HealthWarden\Tests;
 
-use SitePulse\Admin\Admin;
-use SitePulse\Issues;
-use SitePulse\Settings;
+use HealthWarden\Admin\Admin;
+use HealthWarden\Issues;
+use HealthWarden\Settings;
 
 /**
- * @covers \SitePulse\Rest_Api
- * @covers \SitePulse\Admin\Admin
+ * @covers \HealthWarden\Rest_Api
+ * @covers \HealthWarden\Admin\Admin
  */
 class PermissionsTest extends TestCase {
 
@@ -26,10 +26,10 @@ class PermissionsTest extends TestCase {
 
 	public static function setUpBeforeClass(): void {
 		parent::setUpBeforeClass();
-		$existing         = get_user_by( 'login', 'sitepulse_subscriber' );
+		$existing         = get_user_by( 'login', 'healthwarden_subscriber' );
 		self::$subscriber = $existing ? (int) $existing->ID : (int) wp_insert_user(
 			array(
-				'user_login' => 'sitepulse_subscriber',
+				'user_login' => 'healthwarden_subscriber',
 				'user_pass'  => wp_generate_password(),
 				'user_email' => 'subscriber@example.test',
 				'role'       => 'subscriber',
@@ -39,7 +39,7 @@ class PermissionsTest extends TestCase {
 	}
 
 	private function rest( string $method, string $route, array $params = array() ): \WP_REST_Response {
-		$request = new \WP_REST_Request( $method, '/sitepulse/v1' . $route );
+		$request = new \WP_REST_Request( $method, '/healthwarden/v1' . $route );
 		foreach ( $params as $key => $value ) {
 			$request->set_param( $key, $value );
 		}
@@ -85,7 +85,7 @@ class PermissionsTest extends TestCase {
 	}
 
 	public function test_capability_is_filterable(): void {
-		$this->add_hook( 'sitepulse_capability', static fn() => 'read' );
+		$this->add_hook( 'healthwarden_capability', static fn() => 'read' );
 		wp_set_current_user( self::$subscriber );
 		$this->assertSame( 200, $this->rest( 'GET', '/status' )->get_status() );
 	}
@@ -129,14 +129,14 @@ class PermissionsTest extends TestCase {
 
 	public function admin_handlers(): array {
 		return array(
-			array( 'handle_tools', 'sitepulse_tools' ),
-			array( 'handle_export_csv', 'sitepulse_export_csv' ),
-			array( 'handle_report', 'sitepulse_report' ),
-			array( 'handle_recheck', 'sitepulse_recheck' ),
-			array( 'handle_issue_status', 'sitepulse_issue_status' ),
-			array( 'handle_start_scan', 'sitepulse_start_scan' ),
-			array( 'handle_cancel_scan', 'sitepulse_cancel_scan' ),
-			array( 'handle_delete_log', 'sitepulse_delete_log' ),
+			array( 'handle_tools', 'healthwarden_tools' ),
+			array( 'handle_export_csv', 'healthwarden_export_csv' ),
+			array( 'handle_report', 'healthwarden_report' ),
+			array( 'handle_recheck', 'healthwarden_recheck' ),
+			array( 'handle_issue_status', 'healthwarden_issue_status' ),
+			array( 'handle_start_scan', 'healthwarden_start_scan' ),
+			array( 'handle_cancel_scan', 'healthwarden_cancel_scan' ),
+			array( 'handle_delete_log', 'healthwarden_delete_log' ),
 		);
 	}
 
@@ -148,12 +148,12 @@ class PermissionsTest extends TestCase {
 			'status' => 'in_progress',
 		);
 		$_REQUEST             = $_POST;
-		$_REQUEST['_wpnonce'] = wp_create_nonce( 'sitepulse_issue_status' );
+		$_REQUEST['_wpnonce'] = wp_create_nonce( 'healthwarden_issue_status' );
 		try {
 			( new Admin() )->handle_issue_status();
 			$this->fail( 'Expected redirect.' );
 		} catch ( Redirect_Exception $e ) {
-			$this->assertStringContainsString( 'page=sitepulse-issues', $e->getMessage() );
+			$this->assertStringContainsString( 'page=healthwarden-issues', $e->getMessage() );
 			$this->assertStringStartsWith( admin_url(), $e->getMessage() );
 		}
 		$this->assertSame( 'in_progress', Issues::get( $id )->status );

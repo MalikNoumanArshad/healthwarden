@@ -17,7 +17,7 @@ Please include the affected version, steps to reproduce, and the impact you obse
 
 ## Security model (summary)
 
-- All admin screens, form handlers and REST routes require the `manage_options` capability (filterable via `sitepulse_capability`). Every state-changing request is protected by a WordPress nonce (`check_admin_referer` for forms; the `wp_rest` nonce for cookie-authenticated REST requests).
+- All admin screens, form handlers and REST routes require the `manage_options` capability (filterable via `healthwarden_capability`). Every state-changing request is protected by a WordPress nonce (`check_admin_referer` for forms; the `wp_rest` nonce for cookie-authenticated REST requests).
 - All database access uses `$wpdb` with prepared statements; identifiers in ORDER BY clauses come from whitelists.
 - All output is escaped at the point of output; the standalone HTML report is served with a restrictive Content-Security-Policy.
 - Outbound requests (link checks) are SSRF-protected: http/https only, standard ports, no credentials in URLs, every host resolved and rejected if any address is private, loopback, link-local, multicast or reserved, redirects followed manually and re-validated at every hop, and the connection pinned to the validated IP address (`CURLOPT_RESOLVE`) to prevent DNS rebinding.

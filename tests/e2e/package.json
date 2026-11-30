@@ -1,7 +1,7 @@
 {
-  "name": "sitepulse-e2e",
+  "name": "healthwarden-e2e",
   "private": true,
-  "description": "Playwright end-to-end tests for the SitePulse admin UI.",
+  "description": "Playwright end-to-end tests for the HealthWarden admin UI.",
   "scripts": {
     "test": "playwright test"
   },

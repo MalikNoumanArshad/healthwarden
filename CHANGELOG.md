@@ -4,6 +4,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [1.0.0] – Unreleased
 
+### Changed
+- Renamed from "SitePulse" to "HealthWarden" (slug, text domain, prefixes, tables, REST namespace and WP-CLI command `wp healthwarden`) after WordPress.org review: "SitePulse" is used by an existing plugin and is a registered trademark.
+
 ### Added
 - Broken link scanner with confirmed broken / redirected / temporarily unavailable / blocked-or-inconclusive classification, in-scan retry of transient failures, URL result caching and exclusion patterns.
 - Missing image scanner: upload files checked on disk, external images (including soft-404 HTML responses), alt text, deleted media references, featured images, Media Library files.
@@ -16,7 +19,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Transparent health score with per-category caps and breakdown.
 - Admin dashboard, issues list and detail, scans, logs, reports, settings and tools screens.
 - Printable HTML report and CSV export; optional email notifications.
-- REST API (`sitepulse/v1`) and WP-CLI commands (`wp sitepulse scan|process|status|cancel`).
+- REST API (`healthwarden/v1`) and WP-CLI commands (`wp healthwarden scan|process|status|cancel`).
 - PHPUnit integration tests and Playwright end-to-end tests.
 
 ### Security

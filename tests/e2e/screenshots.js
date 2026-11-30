@@ -1,5 +1,5 @@
 /**
- * Capture WordPress.org listing screenshots of the real SitePulse interface.
+ * Capture WordPress.org listing screenshots of the real HealthWarden interface.
  *
  * Usage (from tests/e2e):
  *   WP_URL=http://localhost:8089 WP_USER=admin WP_PASS=admin node screenshots.js
@@ -26,20 +26,20 @@ const out = path.resolve( __dirname, '..', '..', '.wordpress-org' );
 
 	const admin = ( slug ) => `${ base }/wp-admin/admin.php?page=${ slug }`;
 	const shots = [
-		{ name: 1, url: admin( 'sitepulse' ), full: true },
-		{ name: 2, url: admin( 'sitepulse-issues' ) },
+		{ name: 1, url: admin( 'healthwarden' ), full: true },
+		{ name: 2, url: admin( 'healthwarden-issues' ) },
 		{ name: 3, url: null }, // Issue detail: first issue in the list.
-		{ name: 4, url: admin( 'sitepulse-settings' ) },
-		{ name: 5, url: admin( 'sitepulse-logs' ) + '&tab=not_found&orderby=hits' },
+		{ name: 4, url: admin( 'healthwarden-settings' ) },
+		{ name: 5, url: admin( 'healthwarden-logs' ) + '&tab=not_found&orderby=hits' },
 		{ name: 6, url: null }, // Printable report.
 	];
 
 	for ( const shot of shots ) {
 		if ( 3 === shot.name ) {
-			await page.goto( admin( 'sitepulse-issues' ) );
+			await page.goto( admin( 'healthwarden-issues' ) );
 			await page.locator( '#the-list .row-title' ).first().click();
 		} else if ( 6 === shot.name ) {
-			await page.goto( admin( 'sitepulse-reports' ) );
+			await page.goto( admin( 'healthwarden-reports' ) );
 			const [ popup ] = await Promise.all( [ page.waitForEvent( 'popup' ), page.getByRole( 'link', { name: /Open printable report/ } ).click() ] );
 			await popup.waitForLoadState();
 			await popup.setViewportSize( { width: 1200, height: 1000 } );

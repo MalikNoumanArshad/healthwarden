@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Build the installable plugin ZIP (dist/sitepulse-health-monitor-<version>.zip).
+"""Build the installable plugin ZIP (dist/healthwarden-<version>.zip).
 
 Only the plugin folder is packaged. Development files are excluded, and the build
-fails if the version numbers in sitepulse.php and readme.txt disagree.
+fails if the version numbers in healthwarden.php and readme.txt disagree.
 
 Usage: python bin/build-zip.py
 """
@@ -13,7 +13,7 @@ import sys
 import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SLUG = "sitepulse-health-monitor"
+SLUG = "healthwarden"
 PLUGIN = ROOT / SLUG
 DIST = ROOT / "dist"
 EXCLUDE_NAMES = {".DS_Store", "Thumbs.db", ".gitkeep"}
@@ -25,11 +25,11 @@ def read(path: pathlib.Path) -> str:
 
 
 def versions() -> dict:
-    main = read(PLUGIN / "sitepulse.php")
+    main = read(PLUGIN / "healthwarden.php")
     readme = read(PLUGIN / "readme.txt")
     found = {
         "header": re.search(r"^\s*\*\s*Version:\s*(\S+)", main, re.M),
-        "constant": re.search(r"define\(\s*'SITEPULSE_VERSION',\s*'([^']+)'", main),
+        "constant": re.search(r"define\(\s*'HEALTHWARDEN_VERSION',\s*'([^']+)'", main),
         "stable_tag": re.search(r"^Stable tag:\s*(\S+)", readme, re.M),
     }
     missing = [name for name, match in found.items() if not match]

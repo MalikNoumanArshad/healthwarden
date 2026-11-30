@@ -1,22 +1,22 @@
 // @ts-check
 /**
- * SitePulse admin UI, end to end, in a real browser against a real WordPress site.
+ * HealthWarden admin UI, end to end, in a real browser against a real WordPress site.
  */
 const { test, expect } = require( '@playwright/test' );
 
 const PAGES = {
-	dashboard: 'sitepulse',
-	issues: 'sitepulse-issues',
-	scans: 'sitepulse-scans',
-	logs: 'sitepulse-logs',
-	reports: 'sitepulse-reports',
-	settings: 'sitepulse-settings',
-	tools: 'sitepulse-tools',
+	dashboard: 'healthwarden',
+	issues: 'healthwarden-issues',
+	scans: 'healthwarden-scans',
+	logs: 'healthwarden-logs',
+	reports: 'healthwarden-reports',
+	settings: 'healthwarden-settings',
+	tools: 'healthwarden-tools',
 };
 const admin = ( slug, extra = '' ) => `/wp-admin/admin.php?page=${ slug }${ extra }`;
 
 /**
- * Fail the test on any JavaScript error or failed SitePulse REST call.
+ * Fail the test on any JavaScript error or failed HealthWarden REST call.
  *
  * @param {import('@playwright/test').Page} page Page.
  * @return {string[]} Collected problems.
@@ -30,21 +30,21 @@ function watchErrors( page ) {
 		}
 	} );
 	page.on( 'response', ( res ) => {
-		if ( res.url().includes( 'sitepulse' ) && res.status() >= 500 ) {
+		if ( res.url().includes( 'healthwarden' ) && res.status() >= 500 ) {
 			problems.push( `HTTP ${ res.status() } ${ res.url() }` );
 		}
 	} );
 	return problems;
 }
 
-test.describe( 'SitePulse admin', () => {
+test.describe( 'HealthWarden admin', () => {
 	test( 'every page renders without PHP or JavaScript errors and has one h1', async ( { page } ) => {
 		const problems = watchErrors( page );
 		for ( const [ name, slug ] of Object.entries( PAGES ) ) {
 			const response = await page.goto( admin( slug ) );
 			expect( response?.status(), name ).toBe( 200 );
-			await expect( page.locator( '.wrap.sitepulse' ), name ).toBeVisible();
-			await expect( page.locator( '.wrap.sitepulse h1' ), name ).toHaveCount( 1 );
+			await expect( page.locator( '.wrap.healthwarden' ), name ).toBeVisible();
+			await expect( page.locator( '.wrap.healthwarden h1' ), name ).toHaveCount( 1 );
 			const body = await page.content();
 			expect( body, `${ name } contains a PHP error` ).not.toMatch( /<b>(Fatal error|Warning|Notice|Deprecated)<\/b>|critical error on this website/ );
 		}
@@ -58,7 +58,9 @@ test.describe( 'SitePulse admin', () => {
 
 		// If a scan is already running, let it finish first.
 		await expect( panel.locator( '.sp-scan-idle' ) ).toBeVisible( { timeout: 170000 } );
-		const previousTop = await page.locator( '.sp-card table tbody tr td:first-child' ).first().textContent().catch( () => '0' );
+		// A fresh site has no history table yet: count first instead of waiting for a row that never appears.
+		const historyCells = page.locator( '.sp-card table tbody tr td:first-child' );
+		const previousTop = ( await historyCells.count() ) > 0 ? await historyCells.first().textContent() : '0';
 
 		await panel.locator( 'summary' ).click();
 		for ( const box of await panel.locator( 'input[name="modules[]"]' ).all() ) {
@@ -85,7 +87,7 @@ test.describe( 'SitePulse admin', () => {
 		test.skip( ( await rows.count() ) === 0 || ( await page.locator( '#the-list .no-items' ).count() ) > 0, 'No issues on this site yet.' );
 
 		// Filter by category.
-		await page.selectOption( '#sitepulse-filter-scanner', 'themes' );
+		await page.selectOption( '#healthwarden-filter-scanner', 'themes' );
 		await page.click( '#post-query-submit, input[name="filter_action"]' );
 		await expect( page ).toHaveURL( /scanner=themes/ );
 		for ( const cell of await page.locator( '#the-list td.column-scanner' ).all() ) {
@@ -96,7 +98,7 @@ test.describe( 'SitePulse admin', () => {
 		await page.goto( admin( PAGES.issues, '&status=all' ) );
 		const firstTitle = ( await page.locator( '#the-list .row-title' ).first().textContent() ) || '';
 		const term = firstTitle.split( /\s+/ ).slice( 0, 2 ).join( ' ' );
-		await page.fill( '#sitepulse-issue-search-input', term );
+		await page.fill( '#healthwarden-issue-search-input', term );
 		await page.click( '#search-submit' );
 		await expect( page.locator( '#the-list .row-title' ).first() ).toContainText( term );
 
@@ -158,7 +160,7 @@ test.describe( 'SitePulse admin', () => {
 		await expect( dialog ).toContainText( 'cannot be undone' );
 		await dialog.getByRole( 'button', { name: 'Cancel' } ).click();
 		await expect( dialog ).toBeHidden();
-		await expect( page ).toHaveURL( /page=sitepulse-tools$/ );
+		await expect( page ).toHaveURL( /page=healthwarden-tools$/ );
 		expect( await page.locator( '#sp-sysinfo' ).inputValue() ).toBe( before );
 
 		await page.goto( admin( PAGES.dashboard ) );
@@ -181,22 +183,22 @@ test.describe( 'SitePulse admin', () => {
 			page.waitForEvent( 'download' ),
 			page.getByRole( 'link', { name: 'All issues' } ).click(),
 		] );
-		expect( download.suggestedFilename() ).toMatch( /^sitepulse-issues-\d{4}-\d{2}-\d{2}\.csv$/ );
+		expect( download.suggestedFilename() ).toMatch( /^healthwarden-issues-\d{4}-\d{2}-\d{2}\.csv$/ );
 		const csv = require( 'fs' ).readFileSync( await download.path(), 'utf8' );
 		expect( csv.replace( /^﻿/, '' ).split( '\n' )[ 0 ] ).toContain( 'Recommended action' );
 	} );
 
 	test( 'export and admin-post actions reject requests without a valid nonce', async ( { page } ) => {
-		const response = await page.goto( '/wp-admin/admin-post.php?action=sitepulse_export_csv&status=all' );
+		const response = await page.goto( '/wp-admin/admin-post.php?action=healthwarden_export_csv&status=all' );
 		expect( response?.status() ).toBe( 403 );
-		const tools = await page.request.post( '/wp-admin/admin-post.php', { form: { action: 'sitepulse_tools', tool: 'delete_all_data' } } );
+		const tools = await page.request.post( '/wp-admin/admin-post.php', { form: { action: 'healthwarden_tools', tool: 'delete_all_data' } } );
 		expect( tools.status() ).toBe( 403 );
 	} );
 
 	test( 'dashboard fits a phone screen without horizontal scrolling', async ( { page } ) => {
 		await page.setViewportSize( { width: 390, height: 844 } );
 		await page.goto( admin( PAGES.dashboard ) );
-		const overflow = await page.evaluate( () => document.querySelector( '.wrap.sitepulse' ).scrollWidth - document.querySelector( '.wrap.sitepulse' ).clientWidth );
+		const overflow = await page.evaluate( () => document.querySelector( '.wrap.healthwarden' ).scrollWidth - document.querySelector( '.wrap.healthwarden' ).clientWidth );
 		expect( overflow ).toBeLessThanOrEqual( 1 );
 	} );
 } );
@@ -204,16 +206,16 @@ test.describe( 'SitePulse admin', () => {
 test.describe( 'Front end', () => {
 	test.use( { storageState: { cookies: [], origins: [] } } );
 
-	test( 'a visitor 404 is logged without query string, and SitePulse adds nothing to the page', async ( { page, browser } ) => {
-		const path = `/sitepulse-e2e-missing-${ Date.now() }`;
+	test( 'a visitor 404 is logged without query string, and HealthWarden adds nothing to the page', async ( { page, browser } ) => {
+		const path = `/healthwarden-e2e-missing-${ Date.now() }`;
 		const response = await page.goto( `${ path }?token=secret123&utm_source=x` );
 		expect( response?.status() ).toBe( 404 );
 		const html = await page.content();
-		expect( html ).not.toContain( 'sitepulse' );
+		expect( html ).not.toContain( 'healthwarden' );
 
 		const home = await page.goto( '/' );
 		expect( home?.status() ).toBeLessThan( 400 );
-		expect( await page.content() ).not.toMatch( /sitepulse/i );
+		expect( await page.content() ).not.toMatch( /healthwarden/i );
 
 		const adminContext = await browser.newContext( { storageState: 'storage/admin.json' } );
 		const adminPage = await adminContext.newPage();

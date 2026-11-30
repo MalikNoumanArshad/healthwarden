@@ -1,0 +1,223 @@
+/**
+ * HealthWarden admin styles.
+ * Scoped to .healthwarden; uses WordPress admin colours so it follows the user's colour scheme.
+ *
+ * Sections: 1. Tokens  2. Layout  3. Cards & stats  4. Badges  5. Scan panel
+ *           6. Charts  7. Tables & lists  8. Issue detail  9. Settings  10. Dialog  11. Responsive
+ */
+
+/* 1. Tokens ---------------------------------------------------------------- */
+.healthwarden {
+	--sp-accent: var(--wp-admin-theme-color, #2271b1);
+	--sp-ink: #1d2327;
+	--sp-muted: #50575e;
+	--sp-line: #dcdcde;
+	--sp-surface: #fff;
+	--sp-soft: #f6f7f7;
+	--sp-radius: 8px;
+	--sp-critical: #8a2424;
+	--sp-critical-bg: #fbe9e9;
+	--sp-high: #b32d2e;
+	--sp-high-bg: #fcf0f1;
+	--sp-medium: #7a4b00;
+	--sp-medium-bg: #fcf3e3;
+	--sp-low: #135e96;
+	--sp-low-bg: #eaf2fa;
+	--sp-info: #50575e;
+	--sp-info-bg: #f0f0f1;
+	--sp-ok: #007017;
+	--sp-ok-bg: #edfaef;
+	--sp-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 1px 1px rgba(0, 0, 0, .03);
+}
+
+/* 2. Layout ---------------------------------------------------------------- */
+.healthwarden .sp-header { display: flex; align-items: center; justify-content: space-between; margin: 8px 0 4px; }
+.healthwarden .sp-title { display: flex; align-items: center; gap: 10px; font-size: 23px; font-weight: 400; padding: 0; margin: 0; }
+.healthwarden .sp-logo svg { fill: var(--sp-accent); display: block; }
+.healthwarden .sp-title-sep { color: var(--sp-line); margin: 0 2px; }
+.healthwarden .sp-nav { margin-bottom: 16px; }
+.healthwarden .sp-grid { display: grid; gap: 16px; margin-bottom: 16px; }
+.healthwarden .sp-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.healthwarden .sp-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.healthwarden .sp-overview { grid-template-columns: minmax(240px, 300px) minmax(0, 1fr); }
+.healthwarden .sp-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 8px 0 12px; }
+.healthwarden .sp-toolbar .description { margin: 0; max-width: 70ch; }
+.healthwarden .sp-footer { color: var(--sp-muted); font-size: 12px; margin-top: 24px; }
+.healthwarden .sp-inline-form { display: inline-block; margin: 0; }
+.healthwarden .sp-empty, .healthwarden .sp-empty-state { color: var(--sp-muted); }
+.healthwarden .sp-empty-state { padding: 24px; text-align: center; }
+.healthwarden .sp-warning-text { color: var(--sp-high); }
+.healthwarden .sp-code { background: var(--sp-soft); border: 1px solid var(--sp-line); border-radius: 4px; padding: 12px; overflow: auto; white-space: pre-wrap; word-break: break-word; font-size: 12px; }
+.healthwarden .sp-log { max-height: 520px; }
+
+/* 3. Cards & stats --------------------------------------------------------- */
+.healthwarden .sp-card { background: var(--sp-surface); border: 1px solid var(--sp-line); border-radius: var(--sp-radius); box-shadow: var(--sp-shadow); padding: 16px 20px; margin-bottom: 16px; box-sizing: border-box; min-width: 0; }
+.healthwarden .sp-grid > .sp-card, .healthwarden .sp-stat-grid > .sp-card { margin-bottom: 0; }
+.healthwarden .sp-card-title, .healthwarden .sp-card h2 { font-size: 15px; font-weight: 600; margin: 0 0 12px; display: flex; align-items: center; gap: 6px; }
+.healthwarden .sp-score-card { text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.healthwarden .sp-stat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.healthwarden .sp-stat { display: flex; flex-direction: column; gap: 4px; text-decoration: none; color: var(--sp-ink); border-top: 3px solid var(--sp-line); }
+.healthwarden a.sp-stat:hover, .healthwarden a.sp-stat:focus { border-color: var(--sp-accent); box-shadow: 0 0 0 1px var(--sp-accent); outline: none; }
+.healthwarden .sp-stat-label { color: var(--sp-muted); font-size: 13px; display: flex; align-items: center; gap: 4px; }
+.healthwarden .sp-stat-value { font-size: 30px; font-weight: 600; line-height: 1.2; }
+.healthwarden .sp-stat-text { font-size: 16px; }
+.healthwarden .sp-stat-sub { color: var(--sp-muted); font-size: 12px; }
+.healthwarden .sp-stat-critical { border-top-color: var(--sp-critical); }
+.healthwarden .sp-stat-critical .sp-stat-value { color: var(--sp-critical); }
+.healthwarden .sp-stat-warning { border-top-color: #dba617; }
+.healthwarden .sp-stat-passed, .healthwarden .sp-stat-resolved { border-top-color: #00a32a; }
+.healthwarden .sp-big-number { font-size: 44px; font-weight: 600; margin: 0; }
+.healthwarden .sp-big-number span { font-size: 18px; color: var(--sp-muted); }
+
+/* Onboarding */
+.healthwarden .sp-onboarding { display: flex; gap: 16px; justify-content: space-between; border-left: 4px solid var(--sp-accent); }
+.healthwarden .sp-onboarding h2 { font-size: 18px; }
+.healthwarden .sp-steps { margin-left: 1.4em; }
+.healthwarden .sp-steps li { margin-bottom: 6px; }
+.healthwarden .sp-dismiss { color: var(--sp-muted); }
+
+/* Tooltip */
+.healthwarden .sp-tip { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 50%; background: var(--sp-info-bg); color: var(--sp-muted); font-size: 11px; font-weight: 600; cursor: help; flex: none; }
+.healthwarden .sp-tip:focus { outline: 2px solid var(--sp-accent); outline-offset: 1px; }
+.healthwarden .sp-tip::after { content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); width: max-content; max-width: 260px; padding: 8px 10px; border-radius: 4px; background: #1d2327; color: #fff; font-size: 12px; font-weight: 400; line-height: 1.4; text-align: left; white-space: normal; z-index: 100; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .12s; }
+.healthwarden .sp-tip:hover::after, .healthwarden .sp-tip:focus::after { opacity: 1; visibility: visible; }
+
+/* 4. Badges ---------------------------------------------------------------- */
+.healthwarden .sp-badge, .healthwarden .sp-status { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; line-height: 1.6; white-space: nowrap; }
+.healthwarden .sp-badge.sp-sev-critical { background: var(--sp-critical-bg); color: var(--sp-critical); }
+.healthwarden .sp-badge.sp-sev-high { background: var(--sp-high-bg); color: var(--sp-high); }
+.healthwarden .sp-badge.sp-sev-medium { background: var(--sp-medium-bg); color: var(--sp-medium); }
+.healthwarden .sp-badge.sp-sev-low { background: var(--sp-low-bg); color: var(--sp-low); }
+.healthwarden .sp-badge.sp-sev-info { background: var(--sp-info-bg); color: var(--sp-info); }
+.healthwarden .sp-status { font-weight: 500; background: var(--sp-info-bg); color: var(--sp-ink); }
+.healthwarden .sp-status-open { background: var(--sp-high-bg); color: var(--sp-high); }
+.healthwarden .sp-status-in_progress { background: var(--sp-low-bg); color: var(--sp-low); }
+.healthwarden .sp-status-resolved { background: var(--sp-ok-bg); color: var(--sp-ok); }
+.healthwarden .sp-status-ignored { background: var(--sp-info-bg); color: var(--sp-info); }
+.healthwarden .sp-php-fatal, .healthwarden .sp-php-parse { background: var(--sp-critical-bg); color: var(--sp-critical); }
+.healthwarden .sp-php-warning { background: var(--sp-medium-bg); color: var(--sp-medium); }
+.healthwarden .sp-php-notice, .healthwarden .sp-php-deprecated { background: var(--sp-info-bg); color: var(--sp-info); }
+.healthwarden .sp-scan-status { font-weight: 500; }
+.healthwarden .sp-scan-completed { color: var(--sp-ok); }
+.healthwarden .sp-scan-failed { color: var(--sp-high); }
+.healthwarden .sp-scan-cancelled { color: var(--sp-muted); }
+.healthwarden .sp-scan-running { color: var(--sp-low); }
+.healthwarden .sp-category { color: var(--sp-muted); font-size: 13px; }
+
+/* 5. Scan panel ------------------------------------------------------------ */
+.healthwarden .sp-scan-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.healthwarden .sp-scan-row .description { margin: 0; max-width: 70ch; }
+.healthwarden .sp-modules { margin-top: 12px; }
+.healthwarden .sp-modules summary { cursor: pointer; color: var(--sp-accent); }
+.healthwarden .sp-modules fieldset { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; }
+.healthwarden .sp-progress-wrap { flex: 1; }
+.healthwarden .sp-progress { height: 10px; background: var(--sp-soft); border-radius: 999px; overflow: hidden; border: 1px solid var(--sp-line); }
+.healthwarden .sp-progress-bar { display: block; height: 100%; background: var(--sp-accent); border-radius: 999px; transition: width .4s ease; }
+.healthwarden .sp-progress-text { margin: 8px 0 0; font-variant-numeric: tabular-nums; }
+.healthwarden .sp-progress-hint { margin-top: 4px; }
+.healthwarden .sp-inline-spinner { float: none; margin: 0 4px 0 0; }
+
+/* 6. Charts ---------------------------------------------------------------- */
+.healthwarden .sp-ring { width: 160px; height: 160px; }
+.healthwarden .sp-ring-track { fill: none; stroke: var(--sp-soft); stroke-width: 12; }
+.healthwarden .sp-ring-value { fill: none; stroke-width: 12; stroke-linecap: round; transition: stroke-dashoffset .6s ease; }
+.healthwarden .sp-grade-good .sp-ring-value { stroke: #00a32a; }
+.healthwarden .sp-grade-fair .sp-ring-value { stroke: #dba617; }
+.healthwarden .sp-grade-poor .sp-ring-value { stroke: #d63638; }
+.healthwarden .sp-ring-score { font-size: 34px; font-weight: 600; text-anchor: middle; fill: var(--sp-ink); }
+.healthwarden .sp-ring-max { font-size: 12px; text-anchor: middle; fill: var(--sp-muted); }
+.healthwarden .sp-grade-text { font-weight: 500; margin: 8px 0 0; }
+.healthwarden p.sp-grade-good { color: var(--sp-ok); }
+.healthwarden p.sp-grade-fair { color: var(--sp-medium); }
+.healthwarden p.sp-grade-poor { color: var(--sp-high); }
+.healthwarden .sp-bars { margin: 0; padding: 0; list-style: none; }
+.healthwarden .sp-bars li { display: grid; grid-template-columns: minmax(110px, 38%) 1fr 44px; align-items: center; gap: 10px; margin: 0 0 8px; }
+.healthwarden .sp-bar-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.healthwarden .sp-bar-track { height: 10px; background: var(--sp-soft); border-radius: 999px; overflow: hidden; }
+.healthwarden .sp-bar-fill { display: block; height: 100%; border-radius: 999px; background: var(--sp-accent); min-width: 0; }
+.healthwarden .sp-bar-fill.sp-sev-critical { background: var(--sp-critical); }
+.healthwarden .sp-bar-fill.sp-sev-high { background: #d63638; }
+.healthwarden .sp-bar-fill.sp-sev-medium { background: #dba617; }
+.healthwarden .sp-bar-fill.sp-sev-low { background: #72aee6; }
+.healthwarden .sp-bar-fill.sp-sev-info { background: #a7aaad; }
+.healthwarden .sp-bar-value { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+.healthwarden .sp-trend { width: 100%; height: auto; display: block; }
+.healthwarden .sp-gridline { stroke: var(--sp-line); stroke-dasharray: 3 3; }
+.healthwarden .sp-axis { font-size: 10px; fill: var(--sp-muted); }
+.healthwarden .sp-trend-line { fill: none; stroke: var(--sp-accent); stroke-width: 2.5; stroke-linejoin: round; }
+.healthwarden .sp-trend-area { fill: var(--sp-accent); opacity: .08; }
+.healthwarden .sp-trend-dot { fill: #fff; stroke: var(--sp-accent); stroke-width: 2; }
+
+/* 7. Tables & lists -------------------------------------------------------- */
+.healthwarden .sp-compact td, .healthwarden .sp-compact th { padding: 8px 10px; }
+.healthwarden .sp-table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.healthwarden .sp-table-scroll > table { min-width: 560px; }
+.healthwarden .sp-url { color: var(--sp-muted); font-size: 12px; word-break: break-all; }
+.healthwarden .sp-message { word-break: break-word; }
+.healthwarden .sp-modules-cell { color: var(--sp-muted); font-size: 12px; }
+.healthwarden .sp-kv th { width: 30%; font-weight: 600; }
+.healthwarden .sp-checklist { list-style: none; margin: 0 0 12px; padding: 0; }
+.healthwarden .sp-checklist li { padding-left: 24px; position: relative; margin-bottom: 6px; }
+.healthwarden .sp-checklist li::before { position: absolute; left: 0; top: 0; font-family: dashicons; font-size: 18px; line-height: 1; }
+.healthwarden .sp-checklist .sp-ok::before { content: "\f147"; color: var(--sp-ok); }
+.healthwarden .sp-checklist .sp-warn::before { content: "\f534"; color: var(--sp-high); }
+.healthwarden .sp-checklist .sp-info::before { content: "\f348"; color: var(--sp-muted); }
+.healthwarden .sp-link-list { margin: 0; }
+.healthwarden .sp-module-list dt { font-weight: 600; margin-top: 10px; }
+.healthwarden .sp-module-list dd { margin: 2px 0 0; color: var(--sp-muted); max-width: 90ch; }
+.healthwarden .sp-log-search { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 12px; }
+.healthwarden .sp-subnav .subsubsub { float: none; margin: 0 0 12px; }
+.healthwarden .sp-recheck-result { font-size: 12px; margin-top: 4px; }
+.healthwarden .sp-recheck-resolved { color: var(--sp-ok); }
+.healthwarden .sp-recheck-present { color: var(--sp-medium); }
+.healthwarden .sp-recheck-error { color: var(--sp-high); }
+.healthwarden .column-severity { width: 90px; }
+.healthwarden .column-status { width: 110px; }
+.healthwarden .column-scanner { width: 130px; }
+.healthwarden .column-first_detected, .healthwarden .column-last_checked { width: 110px; }
+
+/* 8. Issue detail ---------------------------------------------------------- */
+.healthwarden .sp-detail { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
+.healthwarden .sp-detail-badges { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.healthwarden .sp-card h2.sp-detail-title { font-size: 20px; line-height: 1.3; margin: 12px 0; display: block; }
+.healthwarden .sp-detail-main h3 { font-size: 14px; margin: 20px 0 6px; }
+.healthwarden .sp-detail-main p { max-width: 80ch; }
+.healthwarden .sp-fix-links { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0 4px; }
+.healthwarden .sp-detail-side h3 { margin-top: 0; }
+
+/* 9. Settings -------------------------------------------------------------- */
+.healthwarden .sp-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 12px; border-bottom: 1px solid var(--sp-line); }
+.healthwarden .sp-tab { background: none; border: 0; border-bottom: 3px solid transparent; padding: 10px 14px; font-size: 14px; cursor: pointer; color: var(--sp-muted); }
+.healthwarden .sp-tab[aria-selected="true"] { color: var(--sp-ink); border-bottom-color: var(--sp-accent); font-weight: 600; }
+.healthwarden .sp-tab:focus-visible { outline: 2px solid var(--sp-accent); outline-offset: -2px; }
+.healthwarden .sp-section h2 { font-size: 16px; }
+.healthwarden .sp-check, .healthwarden .sp-radio { display: block; margin: 0 0 6px; }
+.healthwarden .sp-nested { margin-top: 10px; }
+.healthwarden .sp-nested legend { font-weight: 500; margin-bottom: 4px; }
+.healthwarden .sp-test-email p { margin: 0; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+
+/* 10. Dialog --------------------------------------------------------------- */
+.sp-dialog { border: 0; border-radius: var(--sp-radius, 8px); padding: 20px 24px; max-width: 440px; box-shadow: 0 10px 40px rgba(0, 0, 0, .25); }
+.sp-dialog::backdrop { background: rgba(0, 0, 0, .45); }
+.sp-dialog h2 { margin-top: 0; font-size: 18px; }
+.sp-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+/* 11. Responsive ----------------------------------------------------------- */
+@media (max-width: 1280px) {
+	.healthwarden .sp-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.healthwarden .sp-three { grid-template-columns: 1fr; }
+}
+@media (max-width: 960px) {
+	.healthwarden .sp-two, .healthwarden .sp-overview, .healthwarden .sp-detail { grid-template-columns: 1fr; }
+	.healthwarden .sp-scan-row { flex-direction: column; align-items: stretch; }
+	.healthwarden .sp-onboarding { flex-direction: column; }
+}
+@media (max-width: 600px) {
+	.healthwarden .sp-stat-grid { grid-template-columns: 1fr; }
+	.healthwarden .sp-bars li { grid-template-columns: 1fr 44px; }
+	.healthwarden .sp-bar-track { grid-column: 1 / -1; grid-row: 2; }
+	.healthwarden .sp-card { padding: 12px 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+	.healthwarden .sp-progress-bar, .healthwarden .sp-ring-value, .healthwarden .sp-tip::after { transition: none; }
+}

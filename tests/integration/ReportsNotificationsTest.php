@@ -2,21 +2,21 @@
 /**
  * Reports, CSV export, notifications and scheduling.
  *
- * @package SitePulse\Tests
+ * @package HealthWarden\Tests
  */
 
-namespace SitePulse\Tests;
+namespace HealthWarden\Tests;
 
-use SitePulse\Issues;
-use SitePulse\Notifications;
-use SitePulse\Reports;
-use SitePulse\Scheduler;
-use SitePulse\Settings;
+use HealthWarden\Issues;
+use HealthWarden\Notifications;
+use HealthWarden\Reports;
+use HealthWarden\Scheduler;
+use HealthWarden\Settings;
 
 /**
- * @covers \SitePulse\Reports
- * @covers \SitePulse\Notifications
- * @covers \SitePulse\Scheduler
+ * @covers \HealthWarden\Reports
+ * @covers \HealthWarden\Notifications
+ * @covers \HealthWarden\Scheduler
  */
 class ReportsNotificationsTest extends TestCase {
 
@@ -68,8 +68,8 @@ class ReportsNotificationsTest extends TestCase {
 
 	public function test_notifications_are_off_by_default(): void {
 		Issues::report( 1, 'wordpress', array( 'type' => 'x', 'severity' => 'critical', 'title' => 'Bad' ) );
-		do_action( 'sitepulse_scan_completed', 1, array() );
-		$this->assertSame( array(), $GLOBALS['sitepulse_test_mails'] );
+		do_action( 'healthwarden_scan_completed', 1, array() );
+		$this->assertSame( array(), $GLOBALS['healthwarden_test_mails'] );
 	}
 
 	public function test_critical_alert_is_sent_once_per_unresolved_issue(): void {
@@ -77,31 +77,31 @@ class ReportsNotificationsTest extends TestCase {
 		$id = Issues::report( 1, 'wordpress', array( 'type' => 'x', 'severity' => 'critical', 'title' => 'Bad thing' ) );
 		Issues::report( 1, 'links', array( 'type' => 'y', 'severity' => 'high', 'title' => 'Not critical' ) );
 
-		do_action( 'sitepulse_scan_completed', 1, array() );
-		$this->assertCount( 1, $GLOBALS['sitepulse_test_mails'] );
-		$mail = $GLOBALS['sitepulse_test_mails'][0];
+		do_action( 'healthwarden_scan_completed', 1, array() );
+		$this->assertCount( 1, $GLOBALS['healthwarden_test_mails'] );
+		$mail = $GLOBALS['healthwarden_test_mails'][0];
 		$this->assertSame( 'ops@example.test', $mail['to'] );
 		$this->assertStringContainsString( 'Bad thing', $mail['message'] );
 		$this->assertStringNotContainsString( 'Not critical', $mail['message'] );
 
-		do_action( 'sitepulse_scan_completed', 2, array() );
-		$this->assertCount( 1, $GLOBALS['sitepulse_test_mails'], 'No duplicate alert for the same unresolved issue.' );
+		do_action( 'healthwarden_scan_completed', 2, array() );
+		$this->assertCount( 1, $GLOBALS['healthwarden_test_mails'], 'No duplicate alert for the same unresolved issue.' );
 
 		// Resolved, then detected again: alert again.
 		Issues::set_status( array( $id ), 'resolved', 1 );
 		Issues::report( 3, 'wordpress', array( 'type' => 'x', 'severity' => 'critical', 'title' => 'Bad thing' ) );
-		do_action( 'sitepulse_scan_completed', 3, array() );
-		$this->assertCount( 2, $GLOBALS['sitepulse_test_mails'] );
+		do_action( 'healthwarden_scan_completed', 3, array() );
+		$this->assertCount( 2, $GLOBALS['healthwarden_test_mails'] );
 	}
 
 	public function test_weekly_summary_and_scan_completion_emails(): void {
 		$this->assertFalse( Notifications::send_weekly_summary(), 'Disabled by default.' );
 		Settings::update( array( 'notify_enabled' => true, 'notify_weekly' => true, 'notify_critical' => false, 'notify_scan_complete' => true ) );
 		$this->assertTrue( Notifications::send_weekly_summary() );
-		$this->assertStringContainsString( 'Health score', $GLOBALS['sitepulse_test_mails'][0]['message'] );
+		$this->assertStringContainsString( 'Health score', $GLOBALS['healthwarden_test_mails'][0]['message'] );
 
 		$scan = $this->run_scan( array( 'plugins' ) );
-		$this->assertStringContainsString( 'scan complete', end( $GLOBALS['sitepulse_test_mails'] )['subject'] );
+		$this->assertStringContainsString( 'scan complete', end( $GLOBALS['healthwarden_test_mails'] )['subject'] );
 		$this->assertIsInt( $scan );
 	}
 
@@ -126,7 +126,7 @@ class ReportsNotificationsTest extends TestCase {
 	public function test_scheduled_scan_event_starts_and_processes_a_scan(): void {
 		Settings::update( array( 'modules' => array( 'plugins' ) ) );
 		Scheduler::run_scheduled_scan();
-		$scans = \SitePulse\Scanner::instance()->recent_scans( 1 );
+		$scans = \HealthWarden\Scanner::instance()->recent_scans( 1 );
 		$this->assertSame( 'scheduled', $scans[0]->trigger_type );
 		$this->assertSame( 'completed', $scans[0]->status );
 	}

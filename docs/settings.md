@@ -1,6 +1,6 @@
 # Settings
 
-All settings are under **SitePulse → Settings** and are validated on the server; out-of-range values are clamped to the allowed range.
+All settings are under **HealthWarden → Settings** and are validated on the server; out-of-range values are clamped to the allowed range.
 
 ## Scanning
 
@@ -61,6 +61,6 @@ All settings are under **SitePulse → Settings** and are validated on the serve
 
 | Setting | Default | Notes |
 | --- | --- | --- |
-| When SitePulse is deleted | Keep data | Choose "Delete all SitePulse data" to drop tables and options on uninstall. |
+| When HealthWarden is deleted | Keep data | Choose "Delete all HealthWarden data" to drop tables and options on uninstall. |
 
 Automatic daily cleanup: 404 and PHP error entries past their retention period, browser metric samples older than 30 days, activity entries older than 90 days, resolved issues older than a year, scan history beyond the latest 100 scans, and cached results for URLs no longer used.

@@ -2,21 +2,21 @@
 /**
  * Queue, batching, overlap protection, resume and large sites.
  *
- * @package SitePulse\Tests
+ * @package HealthWarden\Tests
  */
 
-namespace SitePulse\Tests;
+namespace HealthWarden\Tests;
 
-use SitePulse\Database;
-use SitePulse\Lock;
-use SitePulse\Queue;
-use SitePulse\Scanner;
-use SitePulse\Settings;
+use HealthWarden\Database;
+use HealthWarden\Lock;
+use HealthWarden\Queue;
+use HealthWarden\Scanner;
+use HealthWarden\Settings;
 
 /**
- * @covers \SitePulse\Scanner
- * @covers \SitePulse\Queue
- * @covers \SitePulse\Lock
+ * @covers \HealthWarden\Scanner
+ * @covers \HealthWarden\Queue
+ * @covers \HealthWarden\Lock
  */
 class ScanEngineTest extends TestCase {
 
@@ -56,7 +56,7 @@ class ScanEngineTest extends TestCase {
 		$second = Scanner::instance()->start( 'scheduled', array( 'plugins' ) );
 		$this->assertIsInt( $first );
 		$this->assertInstanceOf( \WP_Error::class, $second );
-		$this->assertSame( 'sitepulse_scan_running', $second->get_error_code() );
+		$this->assertSame( 'healthwarden_scan_running', $second->get_error_code() );
 		Scanner::instance()->cancel( $first );
 	}
 
@@ -76,7 +76,7 @@ class ScanEngineTest extends TestCase {
 	}
 
 	public function test_expired_lock_is_taken_over(): void {
-		update_option( 'sitepulse_lock_batch', ( time() - 5 ) . '|stale', false );
+		update_option( 'healthwarden_lock_batch', ( time() - 5 ) . '|stale', false );
 		$lock = new Lock( 'batch', 60 );
 		$this->assertTrue( $lock->acquire() );
 		$lock->release();
@@ -170,7 +170,7 @@ class ScanEngineTest extends TestCase {
 		$this->add_hook(
 			'pre_http_request',
 			function ( $pre, $args, $url ) {
-				if ( preg_match( '#^http://sitepulse\.test/\?p=(\d+)$#', $url, $m ) ) {
+				if ( preg_match( '#^http://healthwarden\.test/\?p=(\d+)$#', $url, $m ) ) {
 					return $this->response( 0 === (int) $m[1] % 10 ? 404 : 200 );
 				}
 				return $pre;
@@ -196,7 +196,7 @@ class ScanEngineTest extends TestCase {
 			$this->assertGreaterThan( 50, $batches, 'Work was split into many short batches.' );
 			$this->assertLessThan( 20, $max_batch, 'No batch ran longer than its time budget.' );
 			$this->assertSame( 1, $this->request_count( 'https://shared.example.com/' ), 'A URL used in 3,000 posts is requested once (one successful HEAD).' );
-			$broken = \SitePulse\Issues::query(
+			$broken = \HealthWarden\Issues::query(
 				array(
 					'scanner'  => 'links',
 					'status'   => 'active',

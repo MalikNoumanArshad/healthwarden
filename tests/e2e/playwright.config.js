@@ -1,9 +1,9 @@
 // @ts-check
 /**
- * Playwright configuration for SitePulse end-to-end tests.
+ * Playwright configuration for HealthWarden end-to-end tests.
  *
  * Target site and credentials come from the environment (never hard-code real passwords):
- *   WP_URL   Base URL of a WordPress test site with SitePulse active (default http://localhost:8089)
+ *   WP_URL   Base URL of a WordPress test site with HealthWarden active (default http://localhost:8089)
  *   WP_USER  Administrator user name (default "admin", the local test install's user)
  *   WP_PASS  Administrator password (default "admin", the local test install's password)
  *   PW_CHANNEL  Browser channel: "chrome" (installed Google Chrome, default), "msedge", or "chromium".

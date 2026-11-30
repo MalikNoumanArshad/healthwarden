@@ -2,18 +2,18 @@
 /**
  * Broken link scanning end to end.
  *
- * @package SitePulse\Tests
+ * @package HealthWarden\Tests
  */
 
-namespace SitePulse\Tests;
+namespace HealthWarden\Tests;
 
-use SitePulse\Issues;
-use SitePulse\Settings;
+use HealthWarden\Issues;
+use HealthWarden\Settings;
 
 /**
- * @covers \SitePulse\Scanners\Link_Scanner
- * @covers \SitePulse\Scanners\Url_Scanner
- * @covers \SitePulse\Scanner
+ * @covers \HealthWarden\Scanners\Link_Scanner
+ * @covers \HealthWarden\Scanners\Url_Scanner
+ * @covers \HealthWarden\Scanner
  */
 class LinkScannerTest extends TestCase {
 
@@ -24,7 +24,7 @@ class LinkScannerTest extends TestCase {
 		$this->routes['http://example.com/moved']    = $this->response( 301, array( 'location' => 'https://example.com/ok' ) );
 		$this->routes['https://example.com/blocked'] = $this->response( 403 );
 		$this->routes['https://example.com/down']    = $this->response( 503 );
-		$this->routes['http://sitepulse.test/?p=987654'] = $this->response( 404 );
+		$this->routes['http://healthwarden.test/?p=987654'] = $this->response( 404 );
 	}
 
 	private function content(): string {
@@ -49,7 +49,7 @@ class LinkScannerTest extends TestCase {
 		foreach ( $issues['broken_link'] as $issue ) {
 			$by_url[ $issue->affected_url ] = $issue;
 		}
-		$internal = $by_url['http://sitepulse.test/?p=987654'];
+		$internal = $by_url['http://healthwarden.test/?p=987654'];
 		$this->assertSame( 'high', $internal->severity, 'Broken internal links are high severity.' );
 		$this->assertSame( 'medium', $by_url['https://example.com/gone']->severity );
 		$this->assertSame( $post, (int) $internal->object_id, 'Source post is recorded.' );
@@ -112,19 +112,19 @@ class LinkScannerTest extends TestCase {
 				'post_content' => 'no links',
 			)
 		);
-		$scan_id = \SitePulse\Scanner::instance()->start( 'manual', array( 'links' ) );
-		\SitePulse\Scanner::instance()->cancel( $scan_id );
+		$scan_id = \HealthWarden\Scanner::instance()->start( 'manual', array( 'links' ) );
+		\HealthWarden\Scanner::instance()->cancel( $scan_id );
 		$this->assertCount( 1, $this->issues_by_type( 'links' )['broken_link'] );
 	}
 
 	public function test_failed_check_never_resolves_an_issue(): void {
 		$this->create_post( '<a href="https://example.com/gone">gone</a>' );
 		$this->run_scan( array( 'links' ) );
-		\SitePulse\Url_Store::reset_cache();
+		\HealthWarden\Url_Store::reset_cache();
 
-		// Every check now crashes inside SitePulse (simulating an unexpected failure).
+		// Every check now crashes inside HealthWarden (simulating an unexpected failure).
 		$this->add_hook(
-			'sitepulse_http_user_agent',
+			'healthwarden_http_user_agent',
 			static function () {
 				throw new \RuntimeException( 'simulated failure' );
 			}
@@ -142,7 +142,7 @@ class LinkScannerTest extends TestCase {
 
 		Issues::set_status( array( (int) $broken->id ), 'resolved', 1 );
 		Issues::set_status( array( (int) $blocked->id ), 'ignored', 1 );
-		\SitePulse\Url_Store::reset_cache();
+		\HealthWarden\Url_Store::reset_cache();
 		$this->run_scan( array( 'links' ) );
 
 		$this->assertSame( 'open', Issues::get( (int) $broken->id )->status, 'Still broken: re-opened.' );
@@ -174,12 +174,12 @@ class LinkScannerTest extends TestCase {
 		$this->run_scan( array( 'links' ) );
 		$issue = $this->issues_by_type( 'links' )['broken_link'][0];
 
-		$result = \SitePulse\Scanner::instance()->recheck_issue( (int) $issue->id );
+		$result = \HealthWarden\Scanner::instance()->recheck_issue( (int) $issue->id );
 		$this->assertSame( 'present', $result['result'] );
 		$this->assertSame( 'open', Issues::get( (int) $issue->id )->status );
 
 		$this->routes['https://example.com/gone'] = $this->response( 200 );
-		$result                                   = \SitePulse\Scanner::instance()->recheck_issue( (int) $issue->id );
+		$result                                   = \HealthWarden\Scanner::instance()->recheck_issue( (int) $issue->id );
 		$this->assertSame( 'resolved', $result['result'] );
 		$this->assertSame( 'recheck', Issues::get( (int) $issue->id )->resolution );
 	}
@@ -201,7 +201,7 @@ class LinkScannerTest extends TestCase {
 
 	public function test_empty_site_scan_completes(): void {
 		$scan_id = $this->run_scan( array( 'links', 'images' ) );
-		$scan    = \SitePulse\Scanner::instance()->get_scan( $scan_id );
+		$scan    = \HealthWarden\Scanner::instance()->get_scan( $scan_id );
 		$this->assertSame( 'completed', $scan->status );
 		$this->assertSame( 100, (int) $scan->health_score );
 	}

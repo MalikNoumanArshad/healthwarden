@@ -1,6 +1,6 @@
-# SitePulse architecture
+# HealthWarden architecture
 
-This document describes how SitePulse is built: the module layout, the scan
+This document describes how HealthWarden is built: the module layout, the scan
 engine, the database schema, and the rules every scanner follows. It is aimed
 at developers who want to understand, audit or extend the plugin.
 
@@ -10,7 +10,7 @@ at developers who want to understand, audit or extend the plugin.
    requests are link/image checks, the loopback response-time measurement and
    the WordPress.org update checks that WordPress core already performs.
    There is no telemetry, licence check or remote API.
-2. **Never change the site automatically.** SitePulse reports and recommends.
+2. **Never change the site automatically.** HealthWarden reports and recommends.
    It never edits content, deletes media, deactivates plugins, switches themes,
    creates redirects or writes server configuration.
 3. **Never overstate certainty.** Link results distinguish *broken*,
@@ -21,8 +21,8 @@ at developers who want to understand, audit or extend the plugin.
 ## Directory layout
 
 ```
-sitepulse-health-monitor/      (slug; "sitepulse" is taken on WordPress.org)
-├── sitepulse.php                  Bootstrap, constants, requirement checks
+healthwarden/                  (plugin folder = WordPress.org slug = text domain)
+├── healthwarden.php                  Bootstrap, constants, requirement checks
 ├── uninstall.php                  Honours the "delete data on uninstall" choice
 ├── readme.txt                     WordPress.org readme
 ├── includes/
@@ -48,7 +48,7 @@ sitepulse-health-monitor/      (slug; "sitepulse" is taken on WordPress.org)
 │   ├── class-web-vitals.php       Opt-in admin-only browser metrics
 │   ├── class-notifications.php    wp_mail() alerts and summaries
 │   ├── class-reports.php          Dashboard data, HTML report, CSV export
-│   ├── class-rest-api.php         sitepulse/v1 REST routes
+│   ├── class-rest-api.php         healthwarden/v1 REST routes
 │   ├── class-cli.php              WP-CLI commands
 │   └── scanners/                  Scanner contracts, Url_Scanner/Check_Scanner bases, one class per scanner
 ├── admin/
@@ -75,9 +75,9 @@ start()  ──► scans row (status=running) ──► each enabled scanner see
                        score snapshot stored, notifications sent
 ```
 
-* **Entry points for batches:** WP-Cron (`sitepulse_process_queue`), the
+* **Entry points for batches:** WP-Cron (`healthwarden_process_queue`), the
   admin dashboard while open (REST `POST /scans/process`) and WP-CLI
-  (`wp sitepulse scan`, `wp sitepulse process`). A lock guarantees only
+  (`wp healthwarden scan`, `wp healthwarden process`). A lock guarantees only
   one batch runs at a time.
 * **Resume:** tasks stuck in `processing` past their lease are returned to
   `pending` (max 3 attempts). A scan never depends on a single request.
@@ -89,7 +89,7 @@ start()  ──► scans row (status=running) ──► each enabled scanner see
 
 ### Scanner contract
 
-Every scanner implements `SitePulse\Scanners\Scanner_Interface`:
+Every scanner implements `HealthWarden\Scanners\Scanner_Interface`:
 
 | Method | Purpose |
 | --- | --- |
@@ -114,7 +114,7 @@ Each finding has a deterministic fingerprint (`md5(scanner|type|object|url)`).
   (resolution `not_detected`).
 * Recheck confirms it is gone → `resolved` (resolution `recheck`).
 * An admin may set any status explicitly (resolution `manual`).
-* URL checks that *fail* (timeouts, errors in SitePulse itself) never resolve
+* URL checks that *fail* (timeouts, errors in HealthWarden itself) never resolve
   an issue; affected issues are kept as they were.
 
 ## Health score
@@ -128,7 +128,7 @@ high 10, medium 3, low 1, info 0. Each category is capped at 30 points so
 that a single noisy category (for example hundreds of images without alt text)
 cannot hide everything else. The dashboard shows each category's deduction.
 
-## Database schema (prefix `{$wpdb->prefix}sitepulse_`)
+## Database schema (prefix `{$wpdb->prefix}healthwarden_`)
 
 | Table | Purpose | Key indexes |
 | --- | --- | --- |
@@ -145,13 +145,13 @@ conditions rather than concatenated fragments). Datetime columns are never compa
 with empty strings, because MySQL strict mode rejects that.
 
 Schema changes are applied with `dbDelta()` whenever the stored
-`sitepulse_db_version` differs from the code's version. The check runs
+`healthwarden_db_version` differs from the code's version. The check runs
 on `admin_init` and during cron, so network-activated multisite installs
 and newly created sub-sites get tables lazily.
 
 ## Multisite
 
-SitePulse runs per site. Each site has its own tables, settings and
+HealthWarden runs per site. Each site has its own tables, settings and
 schedule. There is no network-wide dashboard in 1.0. Uninstall iterates over
 all sites and applies each site's data-retention choice.
 
@@ -159,9 +159,9 @@ all sites and applies each site's data-retention choice.
 
 Filters:
 
-* `sitepulse_capability` — capability required (default `manage_options`).
-* `sitepulse_scanners` — add or remove scanner instances.
-* `sitepulse_severity_weights`, `sitepulse_category_cap` — score tuning.
-* `sitepulse_http_user_agent` — user agent for link checks.
-* `sitepulse_is_url_excluded` — final say on whether a URL is checked.
-* `sitepulse_php_eol_dates` — PHP end-of-life table.
+* `healthwarden_capability` — capability required (default `manage_options`).
+* `healthwarden_scanners` — add or remove scanner instances.
+* `healthwarden_severity_weights`, `healthwarden_category_cap` — score tuning.
+* `healthwarden_http_user_agent` — user agent for link checks.
+* `healthwarden_is_url_excluded` — final say on whether a URL is checked.
+* `healthwarden_php_eol_dates` — PHP end-of-life table.

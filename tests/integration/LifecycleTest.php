@@ -2,22 +2,22 @@
 /**
  * Activation, deactivation, database upgrades and uninstall.
  *
- * @package SitePulse\Tests
+ * @package HealthWarden\Tests
  */
 
-namespace SitePulse\Tests;
+namespace HealthWarden\Tests;
 
-use SitePulse\Activator;
-use SitePulse\Database;
-use SitePulse\Deactivator;
-use SitePulse\Issues;
-use SitePulse\Scheduler;
-use SitePulse\Settings;
+use HealthWarden\Activator;
+use HealthWarden\Database;
+use HealthWarden\Deactivator;
+use HealthWarden\Issues;
+use HealthWarden\Scheduler;
+use HealthWarden\Settings;
 
 /**
- * @covers \SitePulse\Activator
- * @covers \SitePulse\Deactivator
- * @covers \SitePulse\Database
+ * @covers \HealthWarden\Activator
+ * @covers \HealthWarden\Deactivator
+ * @covers \HealthWarden\Database
  */
 class LifecycleTest extends TestCase {
 
@@ -37,7 +37,7 @@ class LifecycleTest extends TestCase {
 		Activator::activate();
 
 		$this->assertTrue( Database::tables_exist() );
-		$this->assertSame( SITEPULSE_DB_VERSION, get_option( Database::VERSION_OPTION ) );
+		$this->assertSame( HEALTHWARDEN_DB_VERSION, get_option( Database::VERSION_OPTION ) );
 		$this->assertSame( Settings::defaults(), get_option( Settings::OPTION ) );
 		$this->assertNotFalse( wp_next_scheduled( Scheduler::HOOK_MAINTENANCE ) );
 		$this->assertFalse( wp_next_scheduled( Scheduler::HOOK_SCAN ), 'No scheduled scans until the administrator enables them.' );
@@ -83,7 +83,7 @@ class LifecycleTest extends TestCase {
 
 	public function test_upgrade_runs_once_when_called_concurrently(): void {
 		update_option( Database::VERSION_OPTION, '0.9.0' );
-		$lock = new \SitePulse\Lock( 'db_upgrade', 60 );
+		$lock = new \HealthWarden\Lock( 'db_upgrade', 60 );
 		$this->assertTrue( $lock->acquire() );
 		Database::maybe_upgrade(); // Another process holds the lock: does nothing.
 		$this->assertSame( '0.9.0', get_option( Database::VERSION_OPTION ) );
@@ -102,26 +102,26 @@ class LifecycleTest extends TestCase {
 
 	public function test_uninstall_deletes_everything_when_chosen(): void {
 		Settings::update( array( 'delete_data_on_uninstall' => true ) );
-		update_user_meta( 1, 'sitepulse_onboarding_dismissed', 1 );
+		update_user_meta( 1, 'healthwarden_onboarding_dismissed', 1 );
 		$this->run_uninstall();
 		$this->assertFalse( Database::tables_exist() );
 		$this->assertFalse( get_option( Settings::OPTION ) );
 		$this->assertFalse( get_option( Database::VERSION_OPTION ) );
-		$this->assertSame( '', get_user_meta( 1, 'sitepulse_onboarding_dismissed', true ) );
+		$this->assertSame( '', get_user_meta( 1, 'healthwarden_onboarding_dismissed', true ) );
 	}
 
 	/**
 	 * Run uninstall.php's per-site routine.
 	 */
 	private function run_uninstall(): void {
-		if ( ! function_exists( 'sitepulse_uninstall_site' ) ) {
+		if ( ! function_exists( 'healthwarden_uninstall_site' ) ) {
 			if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
-				define( 'WP_UNINSTALL_PLUGIN', 'sitepulse-health-monitor/sitepulse.php' );
+				define( 'WP_UNINSTALL_PLUGIN', 'healthwarden/healthwarden.php' );
 			}
 			// Including the file also runs it once for this (single) site.
-			require SITEPULSE_DIR . 'uninstall.php';
+			require HEALTHWARDEN_DIR . 'uninstall.php';
 			return;
 		}
-		sitepulse_uninstall_site();
+		healthwarden_uninstall_site();
 	}
 }

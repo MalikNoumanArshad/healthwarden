@@ -2,15 +2,15 @@
 /**
  * Missing image detection.
  *
- * @package SitePulse\Tests
+ * @package HealthWarden\Tests
  */
 
-namespace SitePulse\Tests;
+namespace HealthWarden\Tests;
 
-use SitePulse\Settings;
+use HealthWarden\Settings;
 
 /**
- * @covers \SitePulse\Scanners\Image_Scanner
+ * @covers \HealthWarden\Scanners\Image_Scanner
  */
 class ImageScannerTest extends TestCase {
 

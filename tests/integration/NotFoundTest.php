@@ -2,18 +2,18 @@
 /**
  * 404 monitoring and the 404 scanner.
  *
- * @package SitePulse\Tests
+ * @package HealthWarden\Tests
  */
 
-namespace SitePulse\Tests;
+namespace HealthWarden\Tests;
 
-use SitePulse\Logger;
-use SitePulse\Not_Found_Monitor;
-use SitePulse\Settings;
+use HealthWarden\Logger;
+use HealthWarden\Not_Found_Monitor;
+use HealthWarden\Settings;
 
 /**
- * @covers \SitePulse\Not_Found_Monitor
- * @covers \SitePulse\Scanners\Not_Found_Scanner
+ * @covers \HealthWarden\Not_Found_Monitor
+ * @covers \HealthWarden\Scanners\Not_Found_Scanner
  */
 class NotFoundTest extends TestCase {
 
@@ -27,7 +27,7 @@ class NotFoundTest extends TestCase {
 		$this->assertSame( '/missing-page/', $row->url );
 		$this->assertSame( 'https://google.com/search', $row->referrer, 'Referrer query strings are dropped.' );
 		global $wpdb;
-		$columns = $wpdb->get_col( 'DESCRIBE ' . \SitePulse\Database::table( 'logs' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$columns = $wpdb->get_col( 'DESCRIBE ' . \HealthWarden\Database::table( 'logs' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		$this->assertNotContains( 'ip', $columns );
 	}
 
@@ -101,20 +101,20 @@ class NotFoundTest extends TestCase {
 		$this->run_scan( array( 'not_found' ) );
 		$issue = $this->issues_by_type( 'not_found' )['repeated_404'][0];
 
-		$this->routes['http://sitepulse.test/restored'] = $this->response( 404 );
-		$this->assertSame( 'present', \SitePulse\Scanner::instance()->recheck_issue( (int) $issue->id )['result'] );
+		$this->routes['http://healthwarden.test/restored'] = $this->response( 404 );
+		$this->assertSame( 'present', \HealthWarden\Scanner::instance()->recheck_issue( (int) $issue->id )['result'] );
 
-		$this->routes['http://sitepulse.test/restored'] = $this->response( 200 );
-		$this->assertSame( 'resolved', \SitePulse\Scanner::instance()->recheck_issue( (int) $issue->id )['result'] );
+		$this->routes['http://healthwarden.test/restored'] = $this->response( 200 );
+		$this->assertSame( 'resolved', \HealthWarden\Scanner::instance()->recheck_issue( (int) $issue->id )['result'] );
 		$this->assertSame( 0, Logger::count( Logger::TYPE_404 ) );
 	}
 
 	public function test_retention_prunes_old_entries(): void {
 		global $wpdb;
 		Not_Found_Monitor::record( '/old-entry', '' );
-		$wpdb->query( $wpdb->prepare( 'UPDATE ' . \SitePulse\Database::table( 'logs' ) . ' SET last_seen = %s', gmdate( 'Y-m-d H:i:s', time() - 40 * DAY_IN_SECONDS ) ) ); // phpcs:ignore WordPress.DB
+		$wpdb->query( $wpdb->prepare( 'UPDATE ' . \HealthWarden\Database::table( 'logs' ) . ' SET last_seen = %s', gmdate( 'Y-m-d H:i:s', time() - 40 * DAY_IN_SECONDS ) ) ); // phpcs:ignore WordPress.DB
 		Not_Found_Monitor::record( '/new-entry', '' );
-		\SitePulse\Scheduler::run_maintenance();
+		\HealthWarden\Scheduler::run_maintenance();
 		$this->assertSame( array( '/new-entry' ), wp_list_pluck( $this->rows(), 'url' ) );
 	}
 }

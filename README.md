@@ -1,6 +1,6 @@
-# SitePulse Health Monitor
+# HealthWarden
 
-SitePulse is a free, open-source WordPress plugin that finds broken links, missing images, 404 errors, outdated plugins and themes, performance problems and PHP errors, explains each problem in plain language, and recommends the safest fix. It runs entirely inside your WordPress site: no external service, account, API key or tracking.
+HealthWarden is a free, open-source WordPress plugin that finds broken links, missing images, 404 errors, outdated plugins and themes, performance problems and PHP errors, explains each problem in plain language, and recommends the safest fix. It runs entirely inside your WordPress site: no external service, account, API key or tracking.
 
 **It never changes your site automatically.** Every "fix" is a link to the right WordPress screen; you decide.
 
@@ -8,7 +8,7 @@ SitePulse is a free, open-source WordPress plugin that finds broken links, missi
 | --- | --- |
 | Requires | WordPress 6.5+, PHP 8.0+ (tested with PHP 8.0 and 8.3, WordPress 7.0 and 7.1, MySQL 8.0 and SQLite) |
 | License | GPL-2.0-or-later |
-| Plugin slug | `sitepulse-health-monitor` |
+| Plugin slug | `healthwarden` |
 
 ## Features
 
@@ -28,7 +28,7 @@ SitePulse is a free, open-source WordPress plugin that finds broken links, missi
 ## Repository layout
 
 ```
-sitepulse-health-monitor/   The plugin (this folder is what gets zipped and installed)
+healthwarden/   The plugin (this folder is what gets zipped and installed)
 tests/integration/          PHPUnit integration tests against a real WordPress install
 tests/e2e/                  Playwright end-to-end tests of the admin UI
 docs/                       Architecture, user and developer documentation
@@ -52,9 +52,9 @@ bin/                        Build and release scripts
 
 ```bash
 # Link or copy the plugin into a WordPress test site
-ln -s "$PWD/sitepulse-health-monitor" /path/to/wordpress/wp-content/plugins/
-wp plugin activate sitepulse-health-monitor
-wp sitepulse scan
+ln -s "$PWD/healthwarden" /path/to/wordpress/wp-content/plugins/
+wp plugin activate healthwarden
+wp healthwarden scan
 
 # Integration tests (uses a separate database file with the SQLite drop-in;
 # with MySQL use a dedicated test database, never a production site)

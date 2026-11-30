@@ -2,24 +2,24 @@
 /**
  * Plugin, theme, performance, WordPress health and PHP error scanners.
  *
- * @package SitePulse\Tests
+ * @package HealthWarden\Tests
  */
 
-namespace SitePulse\Tests;
+namespace HealthWarden\Tests;
 
-use SitePulse\Error_Monitor;
-use SitePulse\Logger;
-use SitePulse\Settings;
-use SitePulse\Web_Vitals;
+use HealthWarden\Error_Monitor;
+use HealthWarden\Logger;
+use HealthWarden\Settings;
+use HealthWarden\Web_Vitals;
 
 /**
- * @covers \SitePulse\Scanners\Plugin_Scanner
- * @covers \SitePulse\Scanners\Theme_Scanner
- * @covers \SitePulse\Scanners\Performance_Scanner
- * @covers \SitePulse\Scanners\Wordpress_Health_Scanner
- * @covers \SitePulse\Scanners\Php_Error_Scanner
- * @covers \SitePulse\Error_Monitor
- * @covers \SitePulse\Web_Vitals
+ * @covers \HealthWarden\Scanners\Plugin_Scanner
+ * @covers \HealthWarden\Scanners\Theme_Scanner
+ * @covers \HealthWarden\Scanners\Performance_Scanner
+ * @covers \HealthWarden\Scanners\Wordpress_Health_Scanner
+ * @covers \HealthWarden\Scanners\Php_Error_Scanner
+ * @covers \HealthWarden\Error_Monitor
+ * @covers \HealthWarden\Web_Vitals
  */
 class ConfigScannersTest extends TestCase {
 
@@ -43,15 +43,15 @@ class ConfigScannersTest extends TestCase {
 	}
 
 	public function test_plugin_updates_requirements_and_inactive_plugins(): void {
-		$this->fixture = WP_PLUGIN_DIR . '/sitepulse-fixture.php';
-		file_put_contents( $this->fixture, "<?php\n/**\n * Plugin Name: SitePulse Fixture\n * Version: 1.0\n * Requires PHP: 99.0\n */\n" ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+		$this->fixture = WP_PLUGIN_DIR . '/healthwarden-fixture.php';
+		file_put_contents( $this->fixture, "<?php\n/**\n * Plugin Name: HealthWarden Fixture\n * Version: 1.0\n * Requires PHP: 99.0\n */\n" ); // phpcs:ignore WordPress.WP.AlternativeFunctions
 		wp_clean_plugins_cache();
 		$updates = (object) array(
 			'last_checked' => time(),
 			'checked'      => array(),
 			'response'     => array(
-				'sitepulse-fixture.php' => (object) array(
-					'slug'        => 'sitepulse-fixture',
+				'healthwarden-fixture.php' => (object) array(
+					'slug'        => 'healthwarden-fixture',
 					'new_version' => '2.0',
 					'requires_php' => '99.0',
 				),
@@ -67,13 +67,13 @@ class ConfigScannersTest extends TestCase {
 		$this->assertStringContainsString( 'requires PHP 99.0', $issues['plugin_update'][0]->description );
 		$this->assertSame( 'low', $issues['plugin_requires_php'][0]->severity, 'Inactive plugin: lower severity.' );
 		$this->assertNotEmpty( $issues['inactive_plugin'] );
-		$this->assertFileExists( $this->fixture, 'SitePulse never deletes plugins.' );
+		$this->assertFileExists( $this->fixture, 'HealthWarden never deletes plugins.' );
 	}
 
 	public function test_unreachable_wordpress_org_is_reported_not_fatal(): void {
 		delete_site_transient( 'update_plugins' );
 		$scan = $this->run_scan( array( 'plugins', 'themes' ) );
-		$this->assertSame( 'completed', \SitePulse\Scanner::instance()->get_scan( $scan )->status );
+		$this->assertSame( 'completed', \HealthWarden\Scanner::instance()->get_scan( $scan )->status );
 		$this->assertArrayHasKey( 'update_check_failed', $this->issues_by_type( 'plugins' ) );
 	}
 
@@ -103,20 +103,20 @@ class ConfigScannersTest extends TestCase {
 	}
 
 	public function test_performance_scanner_cron_and_response_time(): void {
-		wp_schedule_single_event( time() - 2 * HOUR_IN_SECONDS, 'sitepulse_test_overdue_event' );
-		$this->routes['http://sitepulse.test/'] = $this->response( 200 );
+		wp_schedule_single_event( time() - 2 * HOUR_IN_SECONDS, 'healthwarden_test_overdue_event' );
+		$this->routes['http://healthwarden.test/'] = $this->response( 200 );
 		$this->run_scan( array( 'performance' ) );
 		$issues = $this->issues_by_type( 'performance' );
 		$this->assertArrayHasKey( 'cron_overdue', $issues );
-		$this->assertSame( 3, $this->request_count( 'http://sitepulse.test/' ), 'Three samples for the median.' );
-		$snapshot = get_option( \SitePulse\Scanners\Performance_Scanner::SNAPSHOT_OPTION );
+		$this->assertSame( 3, $this->request_count( 'http://healthwarden.test/' ), 'Three samples for the median.' );
+		$snapshot = get_option( \HealthWarden\Scanners\Performance_Scanner::SNAPSHOT_OPTION );
 		$this->assertCount( 3, $snapshot['response']['samples'] );
 		$this->assertArrayNotHasKey( 'vitals', $snapshot, 'Browser metrics are never reported unless enabled.' );
-		wp_clear_scheduled_hook( 'sitepulse_test_overdue_event' );
+		wp_clear_scheduled_hook( 'healthwarden_test_overdue_event' );
 	}
 
 	public function test_failed_loopback_is_reported_as_informational(): void {
-		$this->routes['http://sitepulse.test/'] = new \WP_Error( 'http_request_failed', 'cURL error 7: Failed to connect' );
+		$this->routes['http://healthwarden.test/'] = new \WP_Error( 'http_request_failed', 'cURL error 7: Failed to connect' );
 		$this->run_scan( array( 'performance' ) );
 		$this->assertSame( 'info', $this->issues_by_type( 'performance' )['response_unmeasured'][0]->severity );
 	}
