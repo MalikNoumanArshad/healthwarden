@@ -31,8 +31,8 @@ function sitepulse_uninstall_site() {
 
 	foreach ( array( 'scans', 'queue', 'issues', 'logs', 'urls', 'url_refs' ) as $name ) {
 		$table = $wpdb->prefix . 'sitepulse_' . $name;
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Fixed internal table names.
-		$wpdb->query( "DROP TABLE IF EXISTS {$table}" );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- Fixed internal table names.
+		$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $table ) );
 	}
 
 	foreach ( array( 'sitepulse_settings', 'sitepulse_db_version', 'sitepulse_installed_at', 'sitepulse_last_completed_scan', 'sitepulse_performance_snapshot' ) as $option ) {
@@ -40,10 +40,10 @@ function sitepulse_uninstall_site() {
 	}
 	// Locks and transients.
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-	$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s", $wpdb->esc_like( 'sitepulse_lock_' ) . '%', $wpdb->esc_like( '_transient_sitepulse_' ) . '%', $wpdb->esc_like( '_transient_timeout_sitepulse_' ) . '%' ) );
+	$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s', $wpdb->options, $wpdb->esc_like( 'sitepulse_lock_' ) . '%', $wpdb->esc_like( '_transient_sitepulse_' ) . '%', $wpdb->esc_like( '_transient_timeout_sitepulse_' ) . '%' ) );
 	// Per-user UI preferences.
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-	$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->usermeta} WHERE meta_key LIKE %s", $wpdb->esc_like( 'sitepulse_' ) . '%' ) );
+	$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE meta_key LIKE %s', $wpdb->usermeta, $wpdb->esc_like( 'sitepulse_' ) . '%' ) );
 }
 
 if ( is_multisite() ) {

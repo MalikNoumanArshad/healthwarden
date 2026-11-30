@@ -60,7 +60,8 @@ final class Lock {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Atomic insert is the point of the lock.
 		$inserted = $wpdb->query(
 			$wpdb->prepare(
-				"INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, 'off')",
+				"INSERT IGNORE INTO %i (option_name, option_value, autoload) VALUES (%s, %s, 'off')",
+				$wpdb->options,
 				$this->option,
 				$value
 			)
@@ -72,7 +73,7 @@ final class Lock {
 
 		// Existing lock: take it over only if it expired.
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Must bypass caches.
-		$current = (string) $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", $this->option ) );
+		$current = (string) $wpdb->get_var( $wpdb->prepare( 'SELECT option_value FROM %i WHERE option_name = %s', $wpdb->options, $this->option ) );
 		$expires = (int) strtok( $current, '|' );
 		if ( $expires > time() ) {
 			return false;
@@ -81,7 +82,8 @@ final class Lock {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$updated = $wpdb->query(
 			$wpdb->prepare(
-				"UPDATE {$wpdb->options} SET option_value = %s WHERE option_name = %s AND option_value = %s",
+				'UPDATE %i SET option_value = %s WHERE option_name = %s AND option_value = %s',
+				$wpdb->options,
 				$value,
 				$this->option,
 				$current
@@ -99,7 +101,8 @@ final class Lock {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$wpdb->query(
 			$wpdb->prepare(
-				"DELETE FROM {$wpdb->options} WHERE option_name = %s AND option_value LIKE %s",
+				'DELETE FROM %i WHERE option_name = %s AND option_value LIKE %s',
+				$wpdb->options,
 				$this->option,
 				'%|' . $wpdb->esc_like( $this->token )
 			)
@@ -116,7 +119,7 @@ final class Lock {
 	public static function is_held( string $name ): bool {
 		global $wpdb;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		$current = (string) $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", 'sitepulse_lock_' . $name ) );
+		$current = (string) $wpdb->get_var( $wpdb->prepare( 'SELECT option_value FROM %i WHERE option_name = %s', $wpdb->options, 'sitepulse_lock_' . $name ) );
 		return '' !== $current && (int) strtok( $current, '|' ) > time();
 	}
 

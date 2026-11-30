@@ -242,8 +242,8 @@ final class Database {
 		global $wpdb;
 		foreach ( self::TABLES as $name ) {
 			$table = self::table( $name );
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name is generated internally.
-			$wpdb->query( "DROP TABLE IF EXISTS {$table}" );
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- Table name is generated internally.
+			$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $table ) );
 		}
 		delete_option( self::VERSION_OPTION );
 	}
@@ -255,8 +255,8 @@ final class Database {
 		global $wpdb;
 		foreach ( self::TABLES as $name ) {
 			$table = self::table( $name );
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name is generated internally.
-			$wpdb->query( "DELETE FROM {$table}" );
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Table name is generated internally.
+			$wpdb->query( $wpdb->prepare( 'DELETE FROM %i', $table ) );
 		}
 	}
 

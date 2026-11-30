@@ -36,30 +36,33 @@ final class Logger {
 		$hash    = md5( $type . '|' . $key );
 		$hits    = max( 1, $hits );
 
-		$set    = 'hits = hits + %d, last_seen = %s';
-		$params = array( $hits, $now );
-		if ( ! empty( $fields['referrer'] ) ) {
-			$set     .= ', referrer = %s';
-			$params[] = $fields['referrer'];
-		}
-		if ( null !== $context ) {
-			$set     .= ', context = %s';
-			$params[] = $context;
-		}
-		$params[] = $type;
-		$params[] = $hash;
+		// Optional fields are passed as '' when absent; NULLIF/COALESCE keep the stored value, so the SQL is fixed.
+		$referrer_update = empty( $fields['referrer'] ) ? '' : (string) $fields['referrer'];
+		$context_update  = null === $context ? '' : (string) $context;
 
 		// Portable upsert: update first, insert when missing, update again if a concurrent insert won.
 		for ( $attempt = 0; $attempt < 2; $attempt++ ) {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Custom table; SET clause is built from fixed fragments.
-			$updated = $wpdb->query( $wpdb->prepare( "UPDATE {$table} SET {$set} WHERE log_type = %s AND log_hash = %s", $params ) );
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table.
+			$updated = $wpdb->query(
+				$wpdb->prepare(
+					"UPDATE %i SET hits = hits + %d, last_seen = %s, referrer = COALESCE(NULLIF(%s, ''), referrer), context = COALESCE(NULLIF(%s, ''), context) WHERE log_type = %s AND log_hash = %s",
+					$table,
+					$hits,
+					$now,
+					$referrer_update,
+					$context_update,
+					$type,
+					$hash
+				)
+			);
 			if ( $updated ) {
 				return true;
 			}
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Custom table.
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table.
 			$inserted = $wpdb->query(
 				$wpdb->prepare(
-					"INSERT IGNORE INTO {$table} (log_type, log_hash, level, message, url, referrer, source, context, hits, first_seen, last_seen) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %d, %s, %s)",
+					'INSERT IGNORE INTO %i (log_type, log_hash, level, message, url, referrer, source, context, hits, first_seen, last_seen) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %d, %s, %s)',
+					$table,
 					$type,
 					$hash,
 					$fields['level'] ?? null,
@@ -114,32 +117,39 @@ final class Logger {
 		$orderby  = in_array( $args['orderby'] ?? '', array( 'last_seen', 'hits', 'first_seen' ), true ) ? $args['orderby'] : 'last_seen';
 		$order    = 'ASC' === strtoupper( (string) ( $args['order'] ?? '' ) ) ? 'ASC' : 'DESC';
 
-		$where  = array( 'log_type = %s' );
-		$params = array( $type );
-		if ( ! empty( $args['search'] ) ) {
-			$like     = '%' . $wpdb->esc_like( (string) $args['search'] ) . '%';
-			$where[]  = '(message LIKE %s OR url LIKE %s)';
-			$params[] = $like;
-			$params[] = $like;
-		}
-		if ( ! empty( $args['since'] ) ) {
-			$where[]  = 'last_seen >= %s';
-			$params[] = (string) $args['since'];
-		}
-		if ( isset( $args['min_hits'] ) ) {
-			$where[]  = 'hits >= %d';
-			$params[] = (int) $args['min_hits'];
-		}
-		$where_sql = implode( ' AND ', $where );
+		// Optional filters: an empty value / -1 disables the condition, so the SQL is fixed.
+		$search   = (string) ( $args['search'] ?? '' );
+		$like     = '' === $search ? '' : '%' . $wpdb->esc_like( $search ) . '%';
+		// Datetime columns are never compared with '' (MySQL strict mode rejects it): use the earliest valid value.
+		$since    = '' === (string) ( $args['since'] ?? '' ) ? '1000-01-01 00:00:00' : (string) $args['since'];
+		$min_hits = isset( $args['min_hits'] ) ? (int) $args['min_hits'] : -1;
+		$offset   = ( $page - 1 ) * $per_page;
 
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared -- Identifiers are whitelisted above; values are prepared.
-		$total = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE {$where_sql}", $params ) );
-		$rows  = $wpdb->get_results(
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table.
+		$total = (int) $wpdb->get_var(
 			$wpdb->prepare(
-				"SELECT * FROM {$table} WHERE {$where_sql} ORDER BY {$orderby} {$order}, id DESC LIMIT %d OFFSET %d",
-				array_merge( $params, array( $per_page, ( $page - 1 ) * $per_page ) )
+				"SELECT COUNT(*) FROM %i WHERE log_type = %s AND (%s = '' OR message LIKE %s OR url LIKE %s) AND last_seen >= %s AND (%d < 0 OR hits >= %d)",
+				$table,
+				$type, $like, $like, $like, $since, $min_hits, $min_hits
 			)
 		);
+		if ( 'ASC' === $order ) {
+			$rows = $wpdb->get_results(
+				$wpdb->prepare(
+					"SELECT * FROM %i WHERE log_type = %s AND (%s = '' OR message LIKE %s OR url LIKE %s) AND last_seen >= %s AND (%d < 0 OR hits >= %d) ORDER BY %i ASC, id DESC LIMIT %d OFFSET %d",
+					$table,
+					$type, $like, $like, $like, $since, $min_hits, $min_hits, $orderby, $per_page, $offset
+				)
+			);
+		} else {
+			$rows = $wpdb->get_results(
+				$wpdb->prepare(
+					"SELECT * FROM %i WHERE log_type = %s AND (%s = '' OR message LIKE %s OR url LIKE %s) AND last_seen >= %s AND (%d < 0 OR hits >= %d) ORDER BY %i DESC, id DESC LIMIT %d OFFSET %d",
+					$table,
+					$type, $like, $like, $like, $since, $min_hits, $min_hits, $orderby, $per_page, $offset
+				)
+			);
+		}
 		// phpcs:enable
 
 		return array(
@@ -157,8 +167,8 @@ final class Logger {
 	public static function count( string $type ): int {
 		global $wpdb;
 		$table = Database::table( 'logs' );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE log_type = %s", $type ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE log_type = %s', $table, $type ) );
 	}
 
 	/**
@@ -213,8 +223,8 @@ final class Logger {
 	public static function prune( string $type, int $days ): int {
 		global $wpdb;
 		$table = Database::table( 'logs' );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		return (int) $wpdb->query( $wpdb->prepare( "DELETE FROM {$table} WHERE log_type = %s AND last_seen < %s", $type, Database::now( -DAY_IN_SECONDS * max( 1, $days ) ) ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		return (int) $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE log_type = %s AND last_seen < %s', $table, $type, Database::now( -DAY_IN_SECONDS * max( 1, $days ) ) ) );
 	}
 
 	/**
@@ -231,9 +241,9 @@ final class Logger {
 		if ( $count <= $max ) {
 			return 0;
 		}
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$cutoff = $wpdb->get_var( $wpdb->prepare( "SELECT last_seen FROM {$table} WHERE log_type = %s ORDER BY last_seen DESC LIMIT 1 OFFSET %d", $type, $max - 1 ) );
-		$done   = $cutoff ? (int) $wpdb->query( $wpdb->prepare( "DELETE FROM {$table} WHERE log_type = %s AND last_seen < %s", $type, $cutoff ) ) : 0;
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$cutoff = $wpdb->get_var( $wpdb->prepare( 'SELECT last_seen FROM %i WHERE log_type = %s ORDER BY last_seen DESC LIMIT 1 OFFSET %d', $table, $type, $max - 1 ) );
+		$done   = $cutoff ? (int) $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE log_type = %s AND last_seen < %s', $table, $type, $cutoff ) ) : 0;
 		// phpcs:enable
 		return $done;
 	}

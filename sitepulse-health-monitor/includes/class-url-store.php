@@ -24,23 +24,24 @@ final class Url_Store {
 		global $wpdb;
 		$table = Database::table( 'urls' );
 		$hash  = md5( $url );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$table} WHERE url_hash = %s", $hash ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$id = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM %i WHERE url_hash = %s', $table, $hash ) );
 		if ( $id ) {
 			return $id;
 		}
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$wpdb->query(
 			$wpdb->prepare(
-				"INSERT IGNORE INTO {$table} (url_hash, url, host, is_internal, state, fail_count) VALUES (%s, %s, %s, %d, 'unchecked', 0)",
+				"INSERT IGNORE INTO %i (url_hash, url, host, is_internal, state, fail_count) VALUES (%s, %s, %s, %d, 'unchecked', 0)",
+				$table,
 				$hash,
 				$url,
 				mb_substr( strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) ), 0, 191 ),
 				Security::is_internal_url( $url ) ? 1 : 0
 			)
 		);
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$table} WHERE url_hash = %s", $hash ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM %i WHERE url_hash = %s', $table, $hash ) );
 	}
 
 	/**
@@ -56,11 +57,11 @@ final class Url_Store {
 		global $wpdb;
 		$table  = Database::table( 'url_refs' );
 		$anchor = mb_substr( wp_strip_all_tags( $anchor ), 0, 190 );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$updated = $wpdb->query( $wpdb->prepare( "UPDATE {$table} SET scan_id = %d, anchor = %s WHERE url_id = %d AND post_id = %d AND ref_type = %s", $scan_id, $anchor, $url_id, $post_id, $type ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$updated = $wpdb->query( $wpdb->prepare( 'UPDATE %i SET scan_id = %d, anchor = %s WHERE url_id = %d AND post_id = %d AND ref_type = %s', $table, $scan_id, $anchor, $url_id, $post_id, $type ) );
 		if ( ! $updated ) {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-			$wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO {$table} (url_id, post_id, ref_type, anchor, scan_id) VALUES (%d, %d, %s, %s, %d)", $url_id, $post_id, $type, $anchor, $scan_id ) );
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$wpdb->query( $wpdb->prepare( 'INSERT IGNORE INTO %i (url_id, post_id, ref_type, anchor, scan_id) VALUES (%d, %d, %s, %s, %d)', $table, $url_id, $post_id, $type, $anchor, $scan_id ) );
 		}
 	}
 
@@ -73,8 +74,8 @@ final class Url_Store {
 	public static function remove_stale_refs( int $post_id, int $scan_id ): void {
 		global $wpdb;
 		$table = Database::table( 'url_refs' );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$wpdb->query( $wpdb->prepare( "DELETE FROM {$table} WHERE post_id = %d AND scan_id <> %d", $post_id, $scan_id ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE post_id = %d AND scan_id <> %d', $table, $post_id, $scan_id ) );
 	}
 
 	/**
@@ -86,8 +87,8 @@ final class Url_Store {
 	public static function get( int $url_id ): ?object {
 		global $wpdb;
 		$table = Database::table( 'urls' );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE id = %d", $url_id ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE id = %d', $table, $url_id ) );
 		return $row ?: null;
 	}
 
@@ -101,10 +102,10 @@ final class Url_Store {
 	public static function refs( int $url_id, ?int $scan_id = null ): array {
 		global $wpdb;
 		$table = Database::table( 'url_refs' );
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$rows = null === $scan_id
-			? $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE url_id = %d", $url_id ) )
-			: $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE url_id = %d AND scan_id = %d", $url_id, $scan_id ) );
+			? $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE url_id = %d', $table, $url_id ) )
+			: $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE url_id = %d AND scan_id = %d', $table, $url_id, $scan_id ) );
 		// phpcs:enable
 		return is_array( $rows ) ? $rows : array();
 	}
@@ -169,9 +170,9 @@ final class Url_Store {
 		$urls  = Database::table( 'urls' );
 		$refs  = Database::table( 'url_refs' );
 		$posts = $wpdb->posts;
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$deleted  = (int) $wpdb->query( "DELETE FROM {$refs} WHERE post_id NOT IN (SELECT ID FROM {$posts})" );
-		$deleted += (int) $wpdb->query( "DELETE FROM {$urls} WHERE id NOT IN (SELECT url_id FROM {$refs})" );
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$deleted  = (int) $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE post_id NOT IN (SELECT ID FROM %i)', $refs, $posts ) );
+		$deleted += (int) $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE id NOT IN (SELECT url_id FROM %i)', $urls, $refs ) );
 		// phpcs:enable
 		return $deleted;
 	}
@@ -182,8 +183,8 @@ final class Url_Store {
 	public static function reset_cache(): void {
 		global $wpdb;
 		$table = Database::table( 'urls' );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$wpdb->query( "UPDATE {$table} SET last_checked = NULL, state = 'unchecked'" );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$wpdb->query( $wpdb->prepare( "UPDATE %i SET last_checked = NULL, state = 'unchecked'", $table ) );
 	}
 
 	/**
@@ -194,8 +195,8 @@ final class Url_Store {
 	public static function state_counts(): array {
 		global $wpdb;
 		$table = Database::table( 'urls' );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$rows = $wpdb->get_results( "SELECT state, COUNT(*) AS c FROM {$table} GROUP BY state" );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT state, COUNT(*) AS c FROM %i GROUP BY state', $table ) );
 		$out  = array();
 		foreach ( (array) $rows as $row ) {
 			$out[ $row->state ] = (int) $row->c;

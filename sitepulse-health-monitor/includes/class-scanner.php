@@ -110,8 +110,8 @@ final class Scanner {
 	public function active_scan(): ?object {
 		global $wpdb;
 		$table = Database::table( 'scans' );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$row = $wpdb->get_row( "SELECT * FROM {$table} WHERE status = 'running' ORDER BY id DESC LIMIT 1" );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM %i WHERE status = 'running' ORDER BY id DESC LIMIT 1", $table ) );
 		return $row ? $this->hydrate( $row ) : null;
 	}
 
@@ -124,8 +124,8 @@ final class Scanner {
 	public function get_scan( int $scan_id ): ?object {
 		global $wpdb;
 		$table = Database::table( 'scans' );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE id = %d", $scan_id ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE id = %d', $table, $scan_id ) );
 		return $row ? $this->hydrate( $row ) : null;
 	}
 
@@ -139,10 +139,10 @@ final class Scanner {
 	public function recent_scans( int $limit = 10, string $status = '' ): array {
 		global $wpdb;
 		$table = Database::table( 'scans' );
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$rows = '' === $status
-			? $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} ORDER BY id DESC LIMIT %d", $limit ) )
-			: $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE status = %s ORDER BY id DESC LIMIT %d", $status, $limit ) );
+			? $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i ORDER BY id DESC LIMIT %d', $table, $limit ) )
+			: $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE status = %s ORDER BY id DESC LIMIT %d', $table, $status, $limit ) );
 		// phpcs:enable
 		return array_map( array( $this, 'hydrate' ), is_array( $rows ) ? $rows : array() );
 	}
@@ -372,8 +372,8 @@ final class Scanner {
 	private function scan_status( int $scan_id ): ?string {
 		global $wpdb;
 		$table = Database::table( 'scans' );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$status = $wpdb->get_var( $wpdb->prepare( "SELECT status FROM {$table} WHERE id = %d", $scan_id ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$status = $wpdb->get_var( $wpdb->prepare( 'SELECT status FROM %i WHERE id = %d', $table, $scan_id ) );
 		return null === $status ? null : (string) $status;
 	}
 
@@ -430,7 +430,8 @@ final class Scanner {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$ids = $wpdb->get_col(
 			$wpdb->prepare(
-				"SELECT ID FROM {$wpdb->posts} WHERE post_type = %s AND post_status = 'publish' AND ID > %d ORDER BY ID ASC LIMIT %d",
+				"SELECT ID FROM %i WHERE post_type = %s AND post_status = 'publish' AND ID > %d ORDER BY ID ASC LIMIT %d",
+				$wpdb->posts,
 				$post_type,
 				$after_id,
 				self::POSTS_PER_TASK
@@ -655,8 +656,8 @@ final class Scanner {
 	private function pending_by_scanner( int $scan_id ): array {
 		global $wpdb;
 		$table = Database::table( 'queue' );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT scanner, COUNT(*) AS c FROM {$table} WHERE scan_id = %d AND status IN ('pending','processing') GROUP BY scanner", $scan_id ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT scanner, COUNT(*) AS c FROM %i WHERE scan_id = %d AND status IN ('pending','processing') GROUP BY scanner", $table, $scan_id ) );
 		$out  = array();
 		foreach ( (array) $rows as $row ) {
 			$out[ $row->scanner ] = (int) $row->c;
@@ -722,10 +723,10 @@ final class Scanner {
 	public static function prune_history( int $keep = 100 ): void {
 		global $wpdb;
 		$table = Database::table( 'scans' );
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$cutoff = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$table} ORDER BY id DESC LIMIT 1 OFFSET %d", $keep ) );
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$cutoff = $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM %i ORDER BY id DESC LIMIT 1 OFFSET %d', $table, $keep ) );
 		if ( $cutoff ) {
-			$wpdb->query( $wpdb->prepare( "DELETE FROM {$table} WHERE id <= %d AND status <> 'running'", $cutoff ) );
+			$wpdb->query( $wpdb->prepare( "DELETE FROM %i WHERE id <= %d AND status <> 'running'", $table, $cutoff ) );
 		}
 		// phpcs:enable
 	}

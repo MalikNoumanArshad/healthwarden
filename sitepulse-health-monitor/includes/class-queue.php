@@ -43,10 +43,11 @@ final class Queue {
 		$key   = '' === $key ? md5( $json ) : md5( $key );
 		$now   = Database::now();
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Custom table.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table.
 		$inserted = $wpdb->query(
 			$wpdb->prepare(
-				"INSERT IGNORE INTO {$table} (scan_id, scanner, task, item_key, payload, priority, status, attempts, available_at, created_at) VALUES (%d, %s, %s, %s, %s, %d, 'pending', 0, %s, %s)",
+				"INSERT IGNORE INTO %i (scan_id, scanner, task, item_key, payload, priority, status, attempts, available_at, created_at) VALUES (%d, %s, %s, %s, %s, %d, 'pending', 0, %s, %s)",
+				$table,
 				$scan_id,
 				$scanner,
 				$task,
@@ -72,14 +73,14 @@ final class Queue {
 		$now   = Database::now();
 
 		for ( $try = 0; $try < 5; $try++ ) {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-			$task = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE scan_id = %d AND status = 'pending' AND available_at <= %s ORDER BY priority ASC, id ASC LIMIT 1", $scan_id, $now ) );
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$task = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM %i WHERE scan_id = %d AND status = 'pending' AND available_at <= %s ORDER BY priority ASC, id ASC LIMIT 1", $table, $scan_id, $now ) );
 			if ( ! $task ) {
 				return null;
 			}
 			// Conditional update: only one worker can move it from pending to processing.
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-			$claimed = $wpdb->query( $wpdb->prepare( "UPDATE {$table} SET status = 'processing', attempts = attempts + 1, locked_until = %s WHERE id = %d AND status = 'pending'", Database::now( self::LEASE ), $task->id ) );
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$claimed = $wpdb->query( $wpdb->prepare( "UPDATE %i SET status = 'processing', attempts = attempts + 1, locked_until = %s WHERE id = %d AND status = 'pending'", $table, Database::now( self::LEASE ), $task->id ) );
 			if ( $claimed ) {
 				$task->attempts = (int) $task->attempts + 1;
 				$decoded        = json_decode( (string) $task->payload, true );
@@ -113,8 +114,8 @@ final class Queue {
 			self::set_status( (int) $task->id, 'failed' );
 			return false;
 		}
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$wpdb->query( $wpdb->prepare( "UPDATE {$table} SET status = 'pending', locked_until = NULL, available_at = %s WHERE id = %d", Database::now( $delay ), $task->id ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$wpdb->query( $wpdb->prepare( "UPDATE %i SET status = 'pending', locked_until = NULL, available_at = %s WHERE id = %d", $table, Database::now( $delay ), $task->id ) );
 		return true;
 	}
 
@@ -128,8 +129,8 @@ final class Queue {
 	public static function defer( object $task, int $delay, array $payload ): void {
 		global $wpdb;
 		$table = Database::table( 'queue' );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$wpdb->query( $wpdb->prepare( "UPDATE {$table} SET status = 'pending', locked_until = NULL, attempts = attempts - 1, available_at = %s, payload = %s WHERE id = %d", Database::now( $delay ), wp_json_encode( $payload ), $task->id ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$wpdb->query( $wpdb->prepare( "UPDATE %i SET status = 'pending', locked_until = NULL, attempts = attempts - 1, available_at = %s, payload = %s WHERE id = %d", $table, Database::now( $delay ), wp_json_encode( $payload ), $task->id ) );
 	}
 
 	/**
@@ -142,9 +143,9 @@ final class Queue {
 		global $wpdb;
 		$table = Database::table( 'queue' );
 		$now   = Database::now();
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$failed = (int) $wpdb->query( $wpdb->prepare( "UPDATE {$table} SET status = 'failed' WHERE scan_id = %d AND status = 'processing' AND locked_until < %s AND attempts >= %d", $scan_id, $now, self::MAX_ATTEMPTS ) );
-		$reset  = (int) $wpdb->query( $wpdb->prepare( "UPDATE {$table} SET status = 'pending', locked_until = NULL WHERE scan_id = %d AND status = 'processing' AND locked_until < %s", $scan_id, $now ) );
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$failed = (int) $wpdb->query( $wpdb->prepare( "UPDATE %i SET status = 'failed' WHERE scan_id = %d AND status = 'processing' AND locked_until < %s AND attempts >= %d", $table, $scan_id, $now, self::MAX_ATTEMPTS ) );
+		$reset  = (int) $wpdb->query( $wpdb->prepare( "UPDATE %i SET status = 'pending', locked_until = NULL WHERE scan_id = %d AND status = 'processing' AND locked_until < %s", $table, $scan_id, $now ) );
 		// phpcs:enable
 		return $failed + $reset;
 	}
@@ -158,8 +159,8 @@ final class Queue {
 	public static function counts( int $scan_id ): array {
 		global $wpdb;
 		$table = Database::table( 'queue' );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$rows   = $wpdb->get_results( $wpdb->prepare( "SELECT status, COUNT(*) AS c FROM {$table} WHERE scan_id = %d GROUP BY status", $scan_id ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$rows   = $wpdb->get_results( $wpdb->prepare( 'SELECT status, COUNT(*) AS c FROM %i WHERE scan_id = %d GROUP BY status', $table, $scan_id ) );
 		$counts = array(
 			'pending'    => 0,
 			'processing' => 0,
@@ -184,8 +185,8 @@ final class Queue {
 	public static function next_available( int $scan_id ): ?int {
 		global $wpdb;
 		$table = Database::table( 'queue' );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$value = $wpdb->get_var( $wpdb->prepare( "SELECT MIN(available_at) FROM {$table} WHERE scan_id = %d AND status = 'pending'", $scan_id ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$value = $wpdb->get_var( $wpdb->prepare( "SELECT MIN(available_at) FROM %i WHERE scan_id = %d AND status = 'pending'", $table, $scan_id ) );
 		return $value ? (int) strtotime( $value . ' UTC' ) : null;
 	}
 
@@ -199,8 +200,8 @@ final class Queue {
 	public static function failed_tasks( int $scan_id, string $scanner ): array {
 		global $wpdb;
 		$table = Database::table( 'queue' );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE scan_id = %d AND scanner = %s AND status = 'failed'", $scan_id, $scanner ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE scan_id = %d AND scanner = %s AND status = 'failed'", $table, $scan_id, $scanner ) );
 		return is_array( $rows ) ? $rows : array();
 	}
 

@@ -86,8 +86,8 @@ final class Not_Found_Monitor {
 			// Only existing entries are updated (no new rows).
 			global $wpdb;
 			$table = Database::table( 'logs' );
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-			return (bool) $wpdb->query( $wpdb->prepare( "UPDATE {$table} SET hits = hits + 1, last_seen = %s WHERE log_type = %s AND log_hash = %s", Database::now(), Logger::TYPE_404, md5( Logger::TYPE_404 . '|' . $path ) ) );
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			return (bool) $wpdb->query( $wpdb->prepare( 'UPDATE %i SET hits = hits + 1, last_seen = %s WHERE log_type = %s AND log_hash = %s', $table, Database::now(), Logger::TYPE_404, md5( Logger::TYPE_404 . '|' . $path ) ) );
 		}
 
 		return Logger::hit(
@@ -173,9 +173,8 @@ final class Not_Found_Monitor {
 		);
 		if ( empty( $posts ) ) {
 			global $wpdb;
-			$placeholders = implode( ',', array_fill( 0, count( $public ), '%s' ) );
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-			$id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_status = 'publish' AND post_type IN ({$placeholders}) AND post_name LIKE %s ORDER BY post_date DESC LIMIT 1", array_merge( $public, array( $wpdb->esc_like( $slug ) . '%' ) ) ) );
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT ID FROM %i WHERE post_status = 'publish' AND post_type IN (" . implode( ',', array_fill( 0, count( $public ), '%s' ) ) . ') AND post_name LIKE %s ORDER BY post_date DESC LIMIT 1', array_merge( array( $wpdb->posts ), $public, array( $wpdb->esc_like( $slug ) . '%' ) ) ) );
 			$posts = $id ? array( get_post( $id ) ) : array();
 		}
 		if ( empty( $posts ) || ! $posts[0] ) {
