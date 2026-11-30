@@ -137,6 +137,8 @@ class SecurityReviewTest extends TestCase {
 		$this->assertSame( '/unsubscribe/[redacted]/', Not_Found_Monitor::clean_request_path( '/unsubscribe/a8f5f167f44f4964e6c998dee827110c4a1b2c3d/' ) );
 		$this->assertSame( '/user/[email]', Not_Found_Monitor::clean_request_path( '/user/bob@example.com' ) );
 		$this->assertSame( '/blog/2019/spring-sale/', Not_Found_Monitor::clean_request_path( '/blog/2019/spring-sale/' ), 'Ordinary paths are untouched.' );
+		$this->assertSame( '/how-to-fix-broken-links-in-wordpress-2024-guide/', Not_Found_Monitor::clean_request_path( '/how-to-fix-broken-links-in-wordpress-2024-guide/' ), 'Long slugs are not mistaken for tokens.' );
+		$this->assertSame( '/reset/[redacted]', Not_Found_Monitor::clean_request_path( '/reset/aZ3kP9qR7sT1uV5wX8yB2cD4eF6gH0jK' ), 'Mixed-case tokens are redacted.' );
 	}
 
 	/** Report: no inline event handlers; the only script is allowed by its CSP hash. */

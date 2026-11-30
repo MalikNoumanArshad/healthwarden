@@ -323,7 +323,18 @@ final class Security {
 	public static function redact_identifiers( string $text ): string {
 		// Plain and URL-encoded (%40) email addresses.
 		$text = (string) preg_replace( '/[A-Z0-9._%+-]+(?:@|%40)[A-Z0-9.-]+\.[A-Z]{2,}/i', '[email]', $text );
-		return (string) preg_replace( '/(?<![A-Za-z0-9_\-])[A-Za-z0-9_\-]{32,}(?![A-Za-z0-9_\-])/', '[redacted]', $text );
+		// Long opaque tokens: hex hashes, or base64-like strings mixing upper case, lower case and digits.
+		// Lower-case hyphenated slugs ("how-to-fix-broken-links-in-wordpress-2024") are left alone.
+		return (string) preg_replace_callback(
+			'/(?<![A-Za-z0-9_\-])[A-Za-z0-9_\-]{32,}(?![A-Za-z0-9_\-])/',
+			static function ( array $m ): string {
+				$token = $m[0];
+				$hex   = (bool) preg_match( '/^[A-Fa-f0-9]+$/', $token );
+				$mixed = preg_match( '/[A-Z]/', $token ) && preg_match( '/[a-z]/', $token ) && preg_match( '/\d/', $token );
+				return $hex || $mixed ? '[redacted]' : $token;
+			},
+			$text
+		);
 	}
 
 	/**
