@@ -68,7 +68,17 @@ $sitepulse_clear_button = static function ( string $tool, string $label, string 
 <div class="clear"></div>
 
 <?php if ( 'debug' === $sitepulse_tab ) : ?>
-	<?php $sitepulse_log = Error_Monitor::read_debug_log_tail(); ?>
+	<?php
+	// On multisite, debug.log is shared by every site in the network: only super admins may read it.
+	$sitepulse_log = is_multisite() && ! is_super_admin()
+		? array(
+			'available' => false,
+			'lines'     => array(),
+			'size'      => 0,
+			'reason'    => __( 'On a multisite network the debug log contains errors from every site, so only network (super) administrators can view it.', 'sitepulse-health-monitor' ),
+		)
+		: Error_Monitor::read_debug_log_tail();
+	?>
 	<div class="sp-card">
 		<h2 class="sp-card-title"><?php esc_html_e( 'WordPress debug log (last 200 lines)', 'sitepulse-health-monitor' ); ?></h2>
 		<?php if ( ! $sitepulse_log['available'] ) : ?>
@@ -175,7 +185,7 @@ $sitepulse_pages  = (int) ceil( $sitepulse_result['total'] / 50 );
 				?>
 				<tr>
 					<td class="sp-url"><?php echo esc_html( (string) $sitepulse_row->url ); ?>
-						<?php if ( ! empty( $sitepulse_ctx['internal_referrer'] ) ) : ?><br><span class="sp-badge sp-sev-medium"><?php esc_html_e( 'Linked from your site', 'sitepulse-health-monitor' ); ?></span><?php endif; ?>
+						<?php if ( ! empty( $sitepulse_ctx['internal_referrer'] ) && Not_Found_Monitor::referrer_links_to( (string) $sitepulse_row->referrer, (string) $sitepulse_row->url ) ) : ?><br><span class="sp-badge sp-sev-medium"><?php esc_html_e( 'Linked from your site', 'sitepulse-health-monitor' ); ?></span><?php endif; ?>
 					</td>
 					<td><?php echo esc_html( number_format_i18n( (int) $sitepulse_row->hits ) ); ?></td>
 					<td class="sp-url"><?php echo esc_html( (string) $sitepulse_row->referrer ?: '–' ); ?></td>

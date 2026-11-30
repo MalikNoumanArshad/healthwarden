@@ -64,8 +64,10 @@ class Not_Found_Scanner extends Check_Scanner {
 		$checked = 0;
 		foreach ( $rows as $row ) {
 			++$checked;
-			$context  = json_decode( (string) $row->context, true );
-			$internal = ! empty( $context['internal_referrer'] );
+			$context = json_decode( (string) $row->context, true );
+			// The Referer header can be forged by anyone, so "linked from your site" is only
+			// trusted when the referring page's content really contains a link to this path.
+			$internal = ! empty( $context['internal_referrer'] ) && Not_Found_Monitor::referrer_links_to( (string) $row->referrer, (string) $row->url );
 			if ( ! $internal && (int) $row->hits < $threshold ) {
 				continue;
 			}
@@ -142,7 +144,7 @@ class Not_Found_Scanner extends Check_Scanner {
 				/* translators: %d: number of requests */
 				? sprintf( _n( 'Visitors reached this missing address from a page on your own site (%d request).', 'Visitors reached this missing address from a page on your own site (%d requests).', $hits, 'sitepulse-health-monitor' ), $hits )
 				/* translators: %d: number of requests */
-				: sprintf( _n( 'This address returned “page not found” %d time during the retention period.', 'This address returned “page not found” %d times during the retention period.', $hits, 'sitepulse-health-monitor' ), $hits ),
+				: sprintf( _n( 'This address returned “page not found” %d time during the retention period.', 'This address returned “page not found” %d times during the retention period.', $hits, 'sitepulse-health-monitor' ), $hits ) . ' ' . __( 'The address was requested by visitors or bots, so treat its wording as untrusted.', 'sitepulse-health-monitor' ),
 			$recommendation,
 			array(
 				'object_type'  => 'url',

@@ -72,33 +72,55 @@ final class Not_Found_Monitor {
 		if ( '' === $path ) {
 			return false;
 		}
-		// Protect the table from floods: refuse new distinct URLs once the cap is reached.
-		$max   = (int) Settings::get( 'max_404_rows' );
-		$count = get_transient( 'sitepulse_404_count' );
-		if ( false === $count ) {
-			$count = Logger::count( Logger::TYPE_404 );
-			set_transient( 'sitepulse_404_count', $count, 5 * MINUTE_IN_SECONDS );
-		}
 		$clean_ref = self::clean_referrer( $referrer );
-		$context   = array( 'internal_referrer' => '' !== $clean_ref && Security::is_internal_url( $clean_ref ) );
+		// The Referer header is visitor-controlled: it is stored as a hint only. Scans verify that
+		// the referring page really links here before treating it as a broken internal link.
+		$context = '' !== $clean_ref && Security::is_internal_url( $clean_ref ) ? array( 'internal_referrer' => true ) : null;
 
-		if ( (int) $count >= $max ) {
-			// Only existing entries are updated (no new rows).
-			global $wpdb;
-			$table = Database::table( 'logs' );
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-			return (bool) $wpdb->query( $wpdb->prepare( 'UPDATE %i SET hits = hits + 1, last_seen = %s WHERE log_type = %s AND log_hash = %s', $table, Database::now(), Logger::TYPE_404, md5( Logger::TYPE_404 . '|' . $path ) ) );
-		}
-
-		return Logger::hit(
+		// Protect the table from floods: once the cap is reached, only existing entries are counted.
+		$has_room = Logger::has_room( Logger::TYPE_404, (int) Settings::get( 'max_404_rows' ) );
+		$result   = Logger::hit(
 			Logger::TYPE_404,
 			$path,
 			array(
 				'url'      => $path,
 				'referrer' => '' !== $clean_ref ? $clean_ref : null,
-				'context'  => $context['internal_referrer'] ? $context : null,
-			)
+				'context'  => $context,
+			),
+			1,
+			$has_room
 		);
+		if ( Logger::INSERTED === $result ) {
+			Logger::count_inserted( Logger::TYPE_404 );
+		}
+		return Logger::NOT_STORED !== $result;
+	}
+
+	/**
+	 * Whether a published page on this site really links to a path (verifies a visitor-supplied Referer).
+	 *
+	 * Links in menus, widgets or theme templates cannot be verified this way; such 404s are
+	 * still reported once they reach the configured hit threshold.
+	 *
+	 * @param string $referrer Referrer URL (already cleaned).
+	 * @param string $path     Requested path.
+	 * @return bool
+	 */
+	public static function referrer_links_to( string $referrer, string $path ): bool {
+		if ( '' === $referrer || ! Security::is_internal_url( $referrer ) ) {
+			return false;
+		}
+		$post_id = url_to_postid( $referrer );
+		$post    = $post_id ? get_post( $post_id ) : null;
+		if ( ! $post || 'publish' !== $post->post_status ) {
+			return false;
+		}
+		$target = (string) wp_parse_url( $path, PHP_URL_PATH );
+		if ( '' === $target || '/' === $target ) {
+			return false;
+		}
+		$content = (string) $post->post_content;
+		return false !== strpos( $content, $target ) || false !== strpos( $content, esc_attr( $target ) );
 	}
 
 	/**
@@ -116,6 +138,8 @@ final class Not_Found_Monitor {
 		// Only keep printable characters; cap the length.
 		$uri = (string) preg_replace( '/[^\x21-\x7E]/', '', $uri );
 		$uri = '/' . ltrim( $uri, '/' );
+		// Paths can carry personal data or secrets (e.g. /unsubscribe/<token>, /user/<email>).
+		$uri = Security::redact_identifiers( $uri );
 		return mb_substr( esc_url_raw( $uri ) ? $uri : '', 0, 1000 );
 	}
 
@@ -131,6 +155,11 @@ final class Not_Found_Monitor {
 			return '';
 		}
 		$url = strtolower( $parts['scheme'] ) . '://' . strtolower( $parts['host'] ) . ( isset( $parts['port'] ) ? ':' . (int) $parts['port'] : '' ) . ( $parts['path'] ?? '/' );
+		// Pages of this site keep non-sensitive query arguments (plain permalinks such as /?p=123
+		// are needed to verify the link); other sites' referrers never keep their query string.
+		if ( ! empty( $parts['query'] ) && Security::is_internal_url( $url ) ) {
+			$url = Security::clean_url( $url . '?' . $parts['query'], true );
+		}
 		return mb_substr( esc_url_raw( $url ), 0, 500 );
 	}
 
