@@ -21,7 +21,7 @@ at developers who want to understand, audit or extend the plugin.
 ## Directory layout
 
 ```
-sitepulse/
+sitepulse-health-monitor/      (slug; "sitepulse" is taken on WordPress.org)
 ├── sitepulse.php                  Bootstrap, constants, requirement checks
 ├── uninstall.php                  Honours the "delete data on uninstall" choice
 ├── readme.txt                     WordPress.org readme
@@ -50,10 +50,11 @@ sitepulse/
 │   ├── class-reports.php          Dashboard data, HTML report, CSV export
 │   ├── class-rest-api.php         sitepulse/v1 REST routes
 │   ├── class-cli.php              WP-CLI commands
-│   └── scanners/                  One class per scanner (see below)
+│   └── scanners/                  Scanner contracts, Url_Scanner/Check_Scanner bases, one class per scanner
 ├── admin/
 │   ├── class-admin.php            Menus, assets, form handlers, notices
 │   ├── class-issues-list-table.php WP_List_Table for issues
+│   ├── class-view-helpers.php     Badges, fix links, accessible SVG charts
 │   ├── views/                     Page templates
 │   ├── css/admin.css
 │   └── js/admin.js
@@ -137,6 +138,11 @@ cannot hide everything else. The dashboard shows each category's deduction.
 | `logs` | 404 hits, PHP errors, vitals samples, scan events | unique `(log_type, log_hash)`, `(log_type, last_seen)` |
 | `urls` | Cached URL check results | unique `url_hash`, `state` |
 | `url_refs` | Which post references which URL | unique `(url_id, post_id, ref_type)`, `scan_id` |
+
+All queries use `$wpdb->prepare()` with the `%i` identifier placeholder for table
+names and fixed SQL text (optional filters are expressed as `(%s = '' OR ...)`
+conditions rather than concatenated fragments). Datetime columns are never compared
+with empty strings, because MySQL strict mode rejects that.
 
 Schema changes are applied with `dbDelta()` whenever the stored
 `sitepulse_db_version` differs from the code's version. The check runs
