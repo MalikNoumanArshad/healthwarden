@@ -20,5 +20,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - PHPUnit integration tests and Playwright end-to-end tests.
 
 ### Security
-- SSRF protection for all outbound checks (address validation, manual redirect validation, DNS pinning).
+- SSRF protection for all outbound checks (address validation incl. IPv6-embedded IPv4, manual redirect validation, DNS pinning, internal-host port restriction, per-check deadline).
+- Independent pre-release security review; all findings fixed with regression tests (see docs/security-review.md).
+- Capped 404, PHP error and browser-metric logs; forged Referer headers are verified before being trusted.
 - Capability and nonce checks on every privileged action; prepared SQL; late escaping; CSV formula-injection protection.

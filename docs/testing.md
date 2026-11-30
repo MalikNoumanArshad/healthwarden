@@ -31,8 +31,9 @@ WP_ROOT=/path/to/test-wordpress php phpunit.phar
 | Issue lifecycle, search/filter/sort/pagination, SQL injection attempts, health score | `IssuesTest` |
 | HTML report escaping, CSV injection, notifications (off by default, no duplicates), scheduling | `ReportsNotificationsTest` |
 | Plugin/theme/performance/health/PHP error scanners, unreachable WordPress.org, Web Vitals thresholds, error handler chaining | `ConfigScannersTest` |
+| Regression tests for every security review finding (SSRF to internal ports, IPv6-embedded IPv4, DNS pinning, deadlines, forged referrers, log caps, CSP, CSV) | `SecurityReviewTest` |
 
-Current result: **161 tests, all passing** on PHP 8.3 with WordPress 7.1.5 (SQLite). All files also lint cleanly on PHP 8.0.
+Current result: **175 tests, all passing** on PHP 8.3 with WordPress 7.1.5 (SQLite). All files also lint cleanly on PHP 8.0.
 
 Runtime check on the minimum PHP version: a full scan of all eight modules ran on **PHP 8.0.30** (WordPress 7.0, MySQL 8.0.35) with `E_ALL` errors displayed and produced no warnings or notices. (The PHPUnit suite itself cannot run on that PHP 8.0 build because its bundled SQLite 3.33 is too old for the SQLite database drop-in.)
 
